@@ -143,10 +143,60 @@ export function suggestExercise(input: SuggestInput): Suggestion | null {
   return null;
 }
 
+/** The gentle types a person can start with, in the order they are offered. All are green and belong to chapter 1. */
+export const STARTING_TYPES: ExerciseTypeId[] = ['self_energy', 'resource', 'safe_place', 'soft_gaze', 'self_quality', 'regulation'];
+
+export interface StartingInput {
+  checkIns: CheckIn[];
+  now: Date;
+  lastSuggestedAt?: Date | null;
+  /** The person's own Parts map 2.0 answers point to steadying first. */
+  needsSteadying: boolean;
+  completed: ReadonlyArray<string>;
+}
+
+/**
+ * Today's practice for a person who has Parts map 2.0 but no 147-item scores. It reads no score, because 2.0 has none to
+ * read: it offers steadying when the answers or the check-ins ask for it, else the next gentle practice not done yet.
+ */
+export function startingSuggestion({ checkIns, now, lastSuggestedAt, needsSteadying, completed }: StartingInput): Suggestion | null {
+  if (lastSuggestedAt && now.getTime() - lastSuggestedAt.getTime() < 24 * 60 * 60 * 1000) return null; // max 1 per 24h
+  const week = checkIns.filter((entry) => (now.getTime() - new Date(entry.date).getTime()) / 86400000 <= 7);
+  const steadying = needsSteadying || pauseNonRegulation(checkIns) || week.filter((entry) => Math.abs(entry.arousal) >= 1).length >= 3;
+  const done = new Set(completed);
+  const next = (type: ExerciseTypeId) => EXERCISES.find((exercise) => exercise.type === type && !done.has(exercise.id));
+  const offer = (type: ExerciseTypeId, exercise: Exercise | undefined) => (exercise ? { exercise, type: EXERCISE_TYPES[type], reasonKey: type } : null);
+  // Steadying can be repeated, so a finished one is offered again rather than nothing.
+  if (steadying) return offer('regulation', next('regulation') ?? EXERCISES.find((exercise) => exercise.type === 'regulation'));
+  for (const type of STARTING_TYPES) {
+    const found = offer(type, next(type));
+    if (found) return found;
+  }
+  return null;
+}
+
+export type ExerciseAccess = 'open' | 'needs-full-map' | 'needs-safety-check';
+
+/**
+ * Whether a person may open a practice whose chapter is open. Green is open to anyone with a map. Yellow rests on the
+ * Self-energy score and the complexes, which only the 147-item map measures, so without that map it asks for it instead
+ * of guessing. Red is for work with a therapist.
+ */
+export function exerciseAccess(
+  type: ExerciseTypeId, hasMap: boolean, score: ScoredProfile | null, container: ContainerState, assigned: boolean,
+): ExerciseAccess {
+  const { gate } = EXERCISE_TYPES[type];
+  if (gate === 'green') return hasMap || score ? 'open' : 'needs-full-map';
+  if (!score) return gate === 'yellow' ? 'needs-full-map' : 'needs-safety-check';
+  const allowed = gate === 'yellow' ? selfServeGate('yellow', score) === 'ok' : redAllowed(score, container, assigned);
+  return allowed ? 'open' : 'needs-safety-check';
+}
+
 // --- §3D.3 Practice path chapters ---
 
 export interface ChapterState {
-  descentComplete: boolean;
+  /** The person has a map: Parts map 2.0 or the full 147-item map (owner decision, 2026-12-31). */
+  mapComplete: boolean;
   daysOfCheckIns: number;
   partDialogueCompleted: boolean;
   synastryRun: boolean;
@@ -160,8 +210,8 @@ export const CHAPTERS = [
 
 export function chapterUnlocked(chapter: 1 | 2 | 3 | 4 | 5, s: ChapterState): boolean {
   switch (chapter) {
-    case 1: return s.descentComplete;
-    case 2: return s.descentComplete && s.daysOfCheckIns >= 7;
+    case 1: return s.mapComplete;
+    case 2: return s.mapComplete && s.daysOfCheckIns >= 7;
     case 3: return s.partDialogueCompleted;
     case 4: return s.synastryRun || s.therapistLinked;
     case 5: return s.therapistLinked; // Ch.5 solo is UNREACHABLE by design

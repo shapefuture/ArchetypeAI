@@ -595,7 +595,7 @@ function LastResultView({ T, tx, locale, last, onStartAgain }) {
 }
 
 export function PartsTwo() {
-  const { lang, go, parts, setParts, setUniverseMode } = useApp();
+  const { lang, t, go, parts, profile, setParts, setUniverseMode, toast } = useApp();
   const locale = lang === 'ru' ? 'ru' : 'en';
   const T = (key) => UI_COPY[key][locale];
   const tx = (bi) => bi[locale];
@@ -647,6 +647,8 @@ export function PartsTwo() {
     const generated = buildParts2UniverseParts(result, locale);
     setParts([...withoutExamples(parts ?? []).filter((part) => !isParts2Part(part)), ...generated]);
     setUniverseMode('parts');
+    // The first map also opens the practice path, so it is said once, here.
+    if (!lastResult && !profile) toast?.('✓ ' + t('practiceOpened'));
     go('universe');
   };
 

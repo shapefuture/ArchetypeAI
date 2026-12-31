@@ -70,9 +70,9 @@ test('Assessment 2.0 is the default route, Quick Scan is gone, and a full pass s
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
   await expect(page.getByRole('button', { name: /Quick scan/ })).toHaveCount(0);
-  const first = page.locator('button.opt').first();
-  await expect(first).toContainText(/Parts map 2\.0/);
-  await first.click();
+  const entry = page.locator('button.opt').first();
+  await expect(entry).toContainText(/Parts map 2\.0/);
+  await entry.click();
   await expect(page.getByRole('heading', { name: /How steady do you feel right now/ })).toBeVisible({ timeout: 20_000 });
 
   await answerAssessment2UntilResult(page);
@@ -93,6 +93,20 @@ test('Assessment 2.0 is the default route, Quick Scan is gone, and a full pass s
   expect(saved.parts.some((part) => part.id.startsWith('seed-'))).toBe(false);
   // This run skips placement, so no depth was answered: depth must be stored as unknown, not as a default.
   expect(partsTwo.every((part) => part.archetype.unmeasuredAxes.includes('DEPTH'))).toBe(true);
+  await expect(page.locator('.toast')).toContainText('Your practice path is open');
+
+  // The practice path is open now, with no 147-item profile: gentle practices only.
+  await page.goto('/');
+  await page.locator('.quick-grid').getByRole('button', { name: 'Practice' }).click();
+  await expect(page.getByText('Your practice path starts with a map')).toHaveCount(0);
+  const first = page.locator('section').filter({ hasText: '1 · Grounding' });
+  await expect(first).toContainText('Unlocked');
+  await expect(page.locator('section').filter({ hasText: '2 · Meeting' })).toContainText('7 days of check-ins');
+  await first.getByRole('button').last().click();
+  const practice = page.locator('.overlay h2:focus');
+  await expect(practice).toBeInViewport();
+  await page.getByRole('button', { name: /^Done|I did it|Mark/ }).first().click();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('INNERVERSE_PRACTICE_V1')).completed.length)).toBe(1);
   expect(errors).toEqual([]);
 });
 
@@ -306,4 +320,13 @@ test('on a small phone every step of Parts map 2.0 can be scrolled by hand, keep
   await page.locator('button.opt').first().click();
   await page.getByRole('button', { name: /Resume|Continue/ }).click();
   await expect(page.locator('#p2-title')).toHaveText(second);
+});
+
+test('Practice without a map says what opens it, and leads there', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.quick-grid').getByRole('button', { name: 'Practice' }).click();
+  await expect(page.getByRole('heading', { name: 'Your practice path starts with a map' })).toBeVisible();
+  await expect(page.getByText('The library is open below')).toHaveCount(0);
+  await page.locator('.overlay').getByRole('button', { name: /Parts map 2\.0/ }).click();
+  await expect(page.getByRole('heading', { name: /How steady do you feel right now/ })).toBeVisible({ timeout: 20_000 });
 });

@@ -85,7 +85,7 @@ export function PartConnections({ part }) {
           </div>
         </div>
       ) : (
-        others.length > 0 && <button type="button" className="btn small block mt8" onClick={() => setAdding(true)}>＋ {t('connect')}</button>
+        others.length > 0 && <button type="button" className="btn small block mt8" onClick={() => setAdding(true)}>+ {t('connect')}</button>
       )}
     </section>
   );

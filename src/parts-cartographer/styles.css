@@ -268,7 +268,7 @@ input[type='time'] { color-scheme: inherit; }
   transition: transform var(--spring), border-color .16s ease;
 }
 .ibtn:active { transform: scale(1.06, .86); transition: transform var(--press); }
-.ibtn.hot { background: var(--yolk); color: #1A1A1A; border-color: var(--outline); box-shadow: 0 2px 0 var(--outline); }
+.ibtn.hot { font-size: 25px; font-weight: 500; line-height: 1; background: var(--yolk); color: #1A1A1A; border-color: var(--outline); box-shadow: 0 2px 0 var(--outline); }
 
 /* ---------- cards ---------- */
 .card {

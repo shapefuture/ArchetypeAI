@@ -192,7 +192,7 @@ export function Cabinet() {
             <div className="kicker">{t('cabinet')}</div>
             <div className="h2">{t('cabinetTitle')}</div>
           </div>
-          <button className="ibtn hot" aria-label={t('newPart')} onClick={addPart}>＋</button>
+          <button className="ibtn hot" aria-label={t('newPart')} onClick={addPart}>+</button>
         </div>
         <p className="faint" style={{ fontSize: 13, margin: '6px 2px 12px' }}>{t('cabinetSub')}</p>
         <Seg options={[{ v: 'cards', l: t('viewCards') }, { v: 'wheel', l: t('viewWheel') }]} value={view} onChange={setView} />
@@ -239,7 +239,7 @@ export function Cabinet() {
               <div className="kicker" style={{ color: 'var(--accent-text)' }}>📅 {t('appointments')}</div>
               <p className="sub mt6" style={{ fontSize: 12 }}>{t('myAppointmentsSub')}</p>
             </div>
-            <button className="btn small" onClick={() => setOverlay(user?.linked ? 'booking' : 'login')}>＋ {t('bookSession')}</button>
+            <button className="btn small" onClick={() => setOverlay(user?.linked ? 'booking' : 'login')}>+ {t('bookSession')}</button>
           </div>
           {appointmentsError && <p className="faint mt8" role="alert" style={{ color: 'var(--danger, #b54a4a)', fontSize: 12 }}>{appointmentsError}</p>}
           {appointmentsLoading ? <p className="faint mt12" role="status">{t('loading')}</p> : appointments.length === 0 ? (

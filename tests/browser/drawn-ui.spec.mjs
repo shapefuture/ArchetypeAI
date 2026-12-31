@@ -1,9 +1,12 @@
-import { test, expect } from '@playwright/test';
+import { test, expect as baseExpect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { settled } from './settle.mjs';
 
 /* The drawn interface: hero, orbit, wheel, ritual, journal chart and part studio. */
 const DAY = 86_400_000;
+// A slow runner draws the felt characters in software, which holds the page for seconds after a screen opens.
+// Every wait here gets the 15 s that phone-panels.spec.mjs uses for the same reason.
+const expect = baseExpect.configure({ timeout: 15_000 });
 const open = async (page, { lang = 'en', theme = 'light', journal = [] } = {}) => {
   await page.route(/googleapis\.com|firebaseio\.com|\/api\//, (route) => route.abort());
   await page.addInitScript(([l, th, entries]) => {

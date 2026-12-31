@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { withoutExamples } from '../core/example-parts.ts';
 import { useApp } from '../app.jsx';
 import { Steps } from '../ui/ui.jsx';
 import { store } from '../core/local-store';
@@ -299,7 +300,7 @@ export function Legacy64Assessment() {
       setAiAnalysisBusy(false);
     }
     const generated = buildLegacyUniverseParts(result, scoringMethod === 'fallback');
-    const retained = parts.filter((part) => part.archetype?.sourceAssessment !== 'legacy64');
+    const retained = withoutExamples(parts).filter((part) => part.archetype?.sourceAssessment !== 'legacy64');
     setParts([...retained, ...generated]);
     setUniverseMode('parts');
     go('universe');

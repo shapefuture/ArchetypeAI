@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SCENES, SCENE_FAMILIES, type Assessment2Input, type SceneAnswer } from '../../shared/core/data/assessment2/scoring';
-import { FAMILIES, type ExileId, type FamilyId } from '../../shared/core/data/assessment2/taxonomy';
-import { buildScreens, completedStagesFor, namedExiles, namedMembers, stageOf, type Parts2Screen } from './parts-two-flow';
+import { FAMILIES, MEMBER_DEFS, type ExileId, type FamilyId } from '../../shared/core/data/assessment2/taxonomy';
+import { buildScreens, completedStagesFor, namedExiles, namedMembers, progressOf, stageOf, type Parts2Screen } from './parts-two-flow';
 
 const blank = (): Assessment2Input => ({
   completedStages: [], steadiness: 4, lighter: false, scenes: [], picks: {}, timing: {}, costume: {}, confirm: {}, fears: {},
@@ -113,5 +113,32 @@ describe('the wants screen sits between the exile blend and the provider (plan Â
 
   it('has no wants screen on the lighter path', () => {
     expect(kinds(buildScreens({ ...picked, lighter: true }))).not.toContain('wants');
+  });
+});
+
+describe('progress', () => {
+  it('only moves forward, even when answers add screens to the stage', () => {
+    const input = { ...blank(), scenes: scenesFavouring(FAMILIES[0], FAMILIES[1]) };
+    let last = -1;
+    let index = 0;
+    // Pick a member on every pick screen, as a person would: each pick adds a timing screen and later screens.
+    for (let screens = buildScreens(input); index < screens.length; index += 1) {
+      const screen = screens[index];
+      const now = progressOf(screens, index);
+      expect(now, `${screen.kind} at ${index}`).toBeGreaterThan(last);
+      last = now;
+      if (screen.kind === 'pick') {
+        const member = (Object.keys(MEMBER_DEFS) as Array<keyof typeof MEMBER_DEFS>).find((id) => MEMBER_DEFS[id].family === screen.family)!;
+        input.picks = { ...input.picks, [screen.family]: member };
+        screens = buildScreens(input);
+      }
+    }
+    expect(last).toBe(1);
+  });
+
+  it('starts empty and is full on the result', () => {
+    const screens = buildScreens(blank());
+    expect(progressOf(screens, 0)).toBe(0);
+    expect(progressOf([{ kind: 'result' }], 0)).toBe(1);
   });
 });

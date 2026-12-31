@@ -89,6 +89,8 @@ test('Assessment 2.0 is the default route, Quick Scan is gone, and a full pass s
   expect(saved.profile).toBeNull();
   const partsTwo = saved.parts.filter((part) => part.archetype?.sourceAssessment === 'parts-2');
   expect(partsTwo.length).toBeGreaterThan(0);
+  // The example cast steps aside for the person's own map.
+  expect(saved.parts.some((part) => part.id.startsWith('seed-'))).toBe(false);
   // This run skips placement, so no depth was answered: depth must be stored as unknown, not as a default.
   expect(partsTwo.every((part) => part.archetype.unmeasuredAxes.includes('DEPTH'))).toBe(true);
   expect(errors).toEqual([]);
@@ -275,4 +277,33 @@ test('the situation inquiry entry opens the inquiry itself, focused and in view'
   await expect(inquiry).toBeInViewport();
   expect(await page.evaluate(() => localStorage.getItem('ARCHETYPE_ASSESSMENT_RESPONSES'))).toBeNull();
   expect(errors).toEqual([]);
+});
+
+test('on a small phone every step of Parts map 2.0 can be scrolled by hand, keeps Next in reach, and can be left and resumed', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 560 });
+  await page.goto('/');
+  await page.locator('button.opt').first().click();
+  const foot = page.locator('.p2-foot');
+  const onScreen = async () => { const box = await foot.boundingBox(); expect(box.y + box.height).toBeLessThanOrEqual(560); };
+  await page.getByRole('radio', { name: /^2\./ }).click();
+  await onScreen();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+
+  // The first scene is taller than this window. A wheel turn, not a scripted scroll, must bring its last control into view.
+  const skip = page.getByRole('button', { name: 'Skip', exact: true });
+  await expect(skip).not.toBeInViewport();
+  await page.mouse.move(180, 300);
+  await expect.poll(async () => { await page.mouse.wheel(0, 400); return (await skip.boundingBox()).y; }).toBeLessThan(480);
+  await onScreen();
+  const title = await page.locator('#p2-title').innerText();
+  await skip.click();
+  await expect(page.locator('#p2-title')).not.toHaveText(title);
+  await expect(page.locator('#p2-title'), 'the new step starts at the top').toBeInViewport();
+  await expect(page.locator('#p2-title')).toBeFocused();
+
+  const second = await page.locator('#p2-title').innerText();
+  await page.getByRole('button', { name: 'Close. Your answers are saved.' }).click();
+  await page.locator('button.opt').first().click();
+  await page.getByRole('button', { name: /Resume|Continue/ }).click();
+  await expect(page.locator('#p2-title')).toHaveText(second);
 });

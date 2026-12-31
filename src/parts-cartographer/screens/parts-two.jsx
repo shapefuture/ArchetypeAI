@@ -1,10 +1,14 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../app.jsx';
 import { store } from '../core/local-store.ts';
 import { ROUTE_KEYS } from '../core/assessment-routes.ts';
 import { readLastResult, saveLastResult } from '../core/parts-two-store.ts';
 import { buildParts2UniverseParts, isParts2Part } from '../core/parts2-universe-adapter.ts';
-import { buildScreens, clampIndex, completedStagesFor, stageOf } from '../core/parts-two-flow.ts';
+import { withoutExamples } from '../core/example-parts.ts';
+import { Character } from '../pal/Character.tsx';
+import { Gathering } from '../ui/ink-art.jsx';
+import { react } from '../services/react-fx.ts';
+import { buildScreens, clampIndex, completedStagesFor, progressOf, stageOf } from '../core/parts-two-flow.ts';
 import { CATALOG_REVIEW, reviewedPractices } from '../core/practice-catalog.ts';
 import { SCENE_FAMILIES, buildAssessment2Result, rankFamilies, sanitizeCentre, sanitizePlaced, scoreFamilies } from '../../shared/core/data/assessment2/scoring.ts';
 import { SELF_QUALITIES } from '../../shared/core/data/parts.ts';
@@ -38,22 +42,55 @@ function loadDraft() {
 /** Partial stage-1 answers are kept in the draft, so a resumed person does not repeat them. */
 const sceneAnswer = (input, scene) => input.scenes.find((answer) => answer.scene === scene) ?? null;
 
-/** Common frame for every screen: stage name, progress, the not-a-diagnosis note and the navigation. */
+/**
+ * The page around every step: it scrolls, starts at the top of each new step, and can always be left. Answers are saved as
+ * they are given, so leaving loses nothing.
+ */
+function Page({ T, step, label, head, foot, children }) {
+  const { go } = useApp();
+  const scroller = useRef(null);
+  const mounted = useRef(false);
+  useEffect(() => {
+    // Some steps rebuild the page and some reuse it. Either way the button that was pressed is gone, so the new question
+    // takes focus: it is read out, and Tab continues from it. Focus that is somewhere real is left alone on the first render.
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (mounted.current || lost) document.getElementById(label)?.focus({ preventScroll: true });
+    if (scroller.current) scroller.current.scrollTop = 0;
+    mounted.current = true;
+  }, [step, label]);
+  return (
+    <div className="screen">
+      <div className="p2-head">
+        <button type="button" className="ibtn" aria-label={T('leave')} title={T('leave')} onClick={() => go('intro')}>✕</button>
+        <div className="grow">{head}</div>
+      </div>
+      <div className="scroll no-dock" ref={scroller}>
+        {/* Two identical animations in turn: a new step slides in without remounting the fields on it. */}
+        <section className={`p2 step-${(step ?? 0) % 2}`} aria-labelledby={label}>{children}</section>
+      </div>
+      {foot ? <div className="p2-foot">{foot}</div> : null}
+    </div>
+  );
+}
+
+/** Common frame for every question: stage name, progress, the question and the navigation. */
 function Frame({ T, screens, index, stageNames, children, onBack, onNext, nextLabel, nextDisabled, title, kicker }) {
   const stage = stageOf(screens[index]);
   const label = stageNames[Math.min(stage, 6)];
   return (
-    <section className="p2" aria-labelledby="p2-title">
-      <p className="p2-kicker" role="status">{T('stageLabel')} {Math.min(stage, 6) + 1} {T('ofLabel')} 7 · {label}</p>
-      <progress className="p2-progress" max={screens.length} value={index} aria-label={label} />
-      {kicker ? <p className="p2-kicker">{kicker}</p> : null}
-      <h2 id="p2-title" className="p2-title">{title}</h2>
-      {children}
-      <div className="p2-nav">
+    <Page T={T} step={index} label="p2-title"
+      head={<>
+        <p className="p2-kicker" role="status">{T('stageLabel')} {Math.min(stage, 6) + 1} {T('ofLabel')} 7 · {label}</p>
+        <progress className="p2-progress" max={1} value={progressOf(screens, index)} aria-label={label} />
+      </>}
+      foot={index > 0 || onNext ? <div className="p2-nav">
         {index > 0 ? <button type="button" className="btn ghost" onClick={onBack}>{T('back')}</button> : <span />}
         {onNext ? <button type="button" className="btn primary" onClick={onNext} disabled={nextDisabled}>{nextLabel ?? T('next')}</button> : null}
-      </div>
-    </section>
+      </div> : null}>
+      <h2 id="p2-title" className="p2-title" tabIndex={-1}>{title}</h2>
+      {kicker ? <p className="p2-lead">{kicker}</p> : null}
+      {children}
+    </Page>
   );
 }
 
@@ -447,8 +484,14 @@ function ResultBody({ T, tx, locale, result }) {
   const confidence = { high: T('confHigh'), medium: T('confMedium'), low: T('confLow') };
   // A result saved before the Centre existed has none, which reads as all unanswered.
   const centre = sanitizeCentre(result.centre);
+  // The same characters the map will show, so the result is where the person first meets them.
+  const cast = useMemo(() => buildParts2UniverseParts(result, locale), [result, locale]);
+  const face = (key) => cast[result.parts.findIndex((part) => part.key === key)];
+  const crowd = useRef(null);
+  useEffect(() => react(crowd.current, 'gather'), []);
   return (
     <>
+      {cast.length > 0 ? <Gathering parts={cast} innerRef={crowd} /> : null}
       <p className="p2-note">{T('resultNote')}</p>
       {result.supportPrompt ? <div className="card p2-support"><h3>{T('supportTitle')}</h3><p>{T('supportBody')}</p></div> : null}
       <ProvisionalPad T={T} tx={tx} scores={result.familyScores} />
@@ -468,7 +511,8 @@ function ResultBody({ T, tx, locale, result }) {
         {result.parts.filter((part) => part.kind !== 'provider').map((part) => {
           const name = part.kind === 'protector' ? tx(MEMBER_COPY[part.member].name) : part.kind === 'exile' ? tx(EXILE_COPY[part.exile].name) : tx(CAPACITY_COPY[part.capacity].name);
           return (
-            <li key={part.key} className="card">
+            <li key={part.key} className={`card p2-part t-${face(part.key).family}`}>
+              <span className="p2-face" aria-hidden="true"><Character traits={face(part.key).traits} lite showShadow={false} /></span>
               <strong>{name}</strong>
               <p className="sub">
                 {part.kind === 'protector' ? `${part.timing ? tx(TIMING_COPY[part.timing]) : tx(UI_COPY.timingUnknown)} · ${tx(FAMILY_COPY[part.family])}` : part.kind === 'exile' ? tx(EXILE_COPY[part.exile].feeling) : ''}
@@ -510,31 +554,31 @@ function ResultBody({ T, tx, locale, result }) {
 function ResultView({ T, tx, locale, input, onSave, onRestart, saveFailed }) {
   const result = useMemo(() => buildAssessment2Result({ ...input, completedStages: completedStagesFor(input) }), [input]);
   return (
-    <section className="p2" aria-labelledby="p2-result-title">
-      <h2 id="p2-result-title" className="p2-title">{T('resultTitle')}</h2>
-      <ResultBody T={T} tx={tx} locale={locale} result={result} />
-      {saveFailed ? <p className="sub mt12" role="alert">{T('saveFailed')}</p> : null}
+    <Page T={T} label="p2-result-title" foot={<>
+      {saveFailed ? <p className="sub mb12" role="alert">{T('saveFailed')}</p> : null}
       <div className="p2-nav">
         <button type="button" className="btn ghost" onClick={onRestart}>{T('restart')}</button>
         <button type="button" className="btn primary" onClick={onSave}>{T('save')}</button>
       </div>
-    </section>
+    </>}>
+      <h2 id="p2-result-title" className="p2-title">{T('resultTitle')}</h2>
+      <ResultBody T={T} tx={tx} locale={locale} result={result} />
+    </Page>
   );
 }
 
 /** A stored result, read only. It has no save: Start again begins the flow, and the stored result is kept. */
 function LastResultView({ T, tx, locale, last, onStartAgain }) {
   return (
-    <section className="p2" aria-labelledby="p2-last-title">
+    <Page T={T} label="p2-last-title" foot={<div className="p2-nav">
+      <button type="button" className="btn primary" onClick={onStartAgain}>{T('restart')}</button>
+    </div>}>
       <h2 id="p2-last-title" className="p2-title">
         {last.savedAt ? T('lastResultSaved').replace('{date}', formatSavedDate(last.savedAt, locale)) : T('lastResultTitle')}
       </h2>
       {last.predatesTimingFix ? <p className="p2-note">{T('beforeTimingFix')}</p> : null}
       <ResultBody T={T} tx={tx} locale={locale} result={last.result} />
-      <div className="p2-nav">
-        <button type="button" className="btn primary" onClick={onStartAgain}>{T('restart')}</button>
-      </div>
-    </section>
+    </Page>
   );
 }
 
@@ -588,21 +632,20 @@ export function PartsTwo() {
     if (!saveLastResult(result)) { setSaveFailed(true); return; }
     try { store.save(DRAFT_KEY, null); } catch { /* ignore */ }
     const generated = buildParts2UniverseParts(result, locale);
-    setParts([...(parts ?? []).filter((part) => !isParts2Part(part)), ...generated]);
+    setParts([...withoutExamples(parts ?? []).filter((part) => !isParts2Part(part)), ...generated]);
     setUniverseMode('parts');
     go('universe');
   };
 
   if (phase === 'resume') {
     return (
-      <section className="p2" aria-labelledby="p2-title">
-        <h2 id="p2-title" className="p2-title">{T('title')}</h2>
+      <Page T={T} label="p2-title" foot={<div className="p2-nav">
+        <button type="button" className="btn ghost" onClick={restart}>{T('restart')}</button>
+        <button type="button" className="btn primary" onClick={resume}>{T('resume')}</button>
+      </div>}>
+        <h2 id="p2-title" className="p2-title" tabIndex={-1}>{T('title')}</h2>
         <p className="sub">{T('kicker')}</p>
-        <div className="p2-nav">
-          <button type="button" className="btn ghost" onClick={restart}>{T('restart')}</button>
-          <button type="button" className="btn primary" onClick={resume}>{T('resume')}</button>
-        </div>
-      </section>
+      </Page>
     );
   }
 

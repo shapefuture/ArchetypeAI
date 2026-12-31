@@ -38,6 +38,17 @@ export function stageOf(screen: Parts2Screen): number {
   }
 }
 
+/**
+ * How far along a screen is, 0 to 1. Each of the seven stages is an equal share, because answers add screens to later
+ * stages: counting screens would make the bar fall back when a stage grows.
+ */
+export function progressOf(screens: ReadonlyArray<Parts2Screen>, index: number): number {
+  const stage = stageOf(screens[index]);
+  const first = screens.findIndex((screen) => stageOf(screen) === stage);
+  const count = screens.filter((screen) => stageOf(screen) === stage).length;
+  return Math.min(1, (stage + (index - first) / count) / 7);
+}
+
 /** Members the person picked in stage 2, in the fixed member order. A family's pick is 'none' when nothing fits. */
 export function namedMembers(input: Assessment2Input): MemberId[] {
   return MEMBERS.filter((member) => input.picks[MEMBER_DEFS[member].family] === member);

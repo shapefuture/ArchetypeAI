@@ -240,7 +240,7 @@ export function Practice() {
     const reason = lang === 'ru' ? exercise.why.ru : exercise.why.en;
     const stopRule = exercise.stopRule ? (lang === 'ru' ? exercise.stopRule.ru : exercise.stopRule.en) : null;
     return (
-      <div className="card mt8" style={{ borderColor: 'var(--accent)' }}>
+      <div className="card mt8" style={{ borderColor: 'var(--outline)' }}>
         <div className="row"><b className="grow">{title}</b><button className="ibtn" aria-label={t('close')} onClick={() => setSelectedId(null)}>×</button></div>
         <p className="sub mt8">{reason}</p>
         <ol className="sub mt8" style={{ paddingLeft: 22, lineHeight: 1.6 }}>{steps.map((step, index) => <li key={index} className="mt4">{step}</li>)}</ol>
@@ -286,7 +286,7 @@ export function Practice() {
       </div>
       <div className="ov-body">
         {suggestion ? (
-          <div className="card" style={{ borderColor: 'var(--accent)' }}>
+          <div className="card" style={{ borderColor: 'var(--outline)' }}>
             <div className="row"><div className="kicker grow" style={{ color: 'var(--accent-text)' }}>{copy.today}</div><span className={`chip ${gateClass(suggestion.type.gate)}`}>{copy.gate[suggestion.type.gate]}</span></div>
             <h2 className="h2 mt8" style={{ fontSize: 18 }}>{lang === 'ru' ? suggestion.exercise.title.ru : suggestion.exercise.title.en}</h2>
             <p className="sub mt8">{lang === 'ru' ? suggestion.exercise.why.ru : suggestion.exercise.why.en}</p>

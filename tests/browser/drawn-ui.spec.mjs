@@ -1,0 +1,108 @@
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { settled } from './settle.mjs';
+
+/* The drawn interface: hero, orbit, wheel, ritual, journal chart and part studio. */
+const DAY = 86_400_000;
+const open = async (page, { lang = 'en', theme = 'light', journal = [] } = {}) => {
+  await page.route(/googleapis\.com|firebaseio\.com|\/api\//, (route) => route.abort());
+  await page.addInitScript(([l, th, entries]) => {
+    localStorage.setItem('ifs.lang', JSON.stringify(l));
+    localStorage.setItem('ifs.theme', JSON.stringify(th));
+    localStorage.setItem('ifs.onboarded', 'true');
+    if (!localStorage.getItem('ifs.journal')) localStorage.setItem('ifs.journal', JSON.stringify(entries));
+  }, [lang, theme, journal]);
+  await page.goto('/');
+  await expect(page.locator('.dock')).toBeVisible();
+};
+const cabinet = async (page) => { await page.getByRole('button', { name: 'Meet my parts' }).click(); await expect(page.locator('.part-card').first()).toBeVisible(); };
+const wheel = async (page) => { await cabinet(page); await page.getByRole('button', { name: 'Wheel', exact: true }).click(); await expect(page.locator('.wheel')).toBeVisible(); };
+const studio = async (page) => {
+  await cabinet(page);
+  await page.locator('.part-card').first().click();
+  await page.getByRole('button', { name: /Edit part/ }).click();
+  await expect(page.locator('.studio-stage')).toBeVisible();
+};
+const ritualTo = (steps) => async (page) => {
+  await page.getByRole('button', { name: 'Begin', exact: true }).click();
+  for (let i = 0; i < steps; i += 1) await page.locator('.ov-body > .btn.primary').click();
+};
+const journal = [1, 2, 3].map((d) => ({ id: d, at: Date.now() - d * DAY, kind: 'jThought', what: 'note', where: '', part: d < 3 ? 'Critic' : '', note: '' }));
+
+const SCREENS = {
+  home: async () => {},
+  sky: async (page) => page.locator('.dock-tab').nth(1).click(),
+  wheel,
+  studio,
+  'ritual: which part': ritualTo(1),
+  'ritual: thank it': ritualTo(2),
+  'ritual: end': ritualTo(3),
+  'journal chart': async (page) => { await page.locator('.dock-fab').click(); await expect(page.locator('.journal-chart')).toBeVisible(); },
+};
+for (const theme of ['light', 'dark']) {
+  test(`every drawn screen fits a phone and passes axe with contrast on (${theme})`, async ({ page }) => {
+    await open(page, { theme, journal });
+    for (const [name, visit] of Object.entries(SCREENS)) {
+      await page.goto('/');
+      await visit(page);
+      const { violations } = await new AxeBuilder({ page }).include('.phone').analyze();
+      expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id} ${n.target.join(' ')} ${n.any[0]?.message ?? ''}`)), name).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${name} does not scroll sideways`).toBe(true);
+    }
+  });
+}
+
+test('a wheel sector opens its part from the keyboard', async ({ page }) => {
+  await open(page);
+  await wheel(page);
+  await page.getByRole('button', { name: /^The Planner, Managers, energy: 74%/ }).press('Enter');
+  await expect(page.locator('.sheet')).toContainText('The Planner');
+});
+
+test('the ritual keeps the chosen part in the journal only when asked', async ({ page }) => {
+  await open(page);
+  await ritualTo(1)(page);
+  await page.locator('.ritual-part', { hasText: 'Captain Critic' }).click();
+  await page.locator('.ov-body > .btn.primary').click();
+  await expect(page.getByRole('heading', { name: 'Thank this part: Captain Critic' })).toBeFocused();
+  await page.locator('.ov-body > .btn.primary').click();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ifs.journal')).length)).toBe(0);
+  await page.getByRole('button', { name: 'Keep it in the journal' }).click();
+  await expect(page.locator('.overlay')).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ifs.journal'))[0].part)).toBe('Captain Critic');
+});
+
+test('Russian names on the wheel and in the studio fit a phone', async ({ page }) => {
+  await open(page, { lang: 'ru' });
+  await page.getByRole('button', { name: 'Исследовать мои части' }).click();
+  await page.locator('select.drop').first().selectOption('exile');
+  await page.getByRole('button', { name: 'Колесо', exact: true }).click();
+  await settled(page.locator('.wheel-card'));
+  const card = await page.locator('.wheel-card').boundingBox();
+  for (const label of await page.locator('.wheel-sector text').all()) {
+    const box = await label.boundingBox();
+    expect(box.x, 'left edge').toBeGreaterThanOrEqual(card.x);
+    expect(box.x + box.width, 'right edge').toBeLessThanOrEqual(card.x + card.width);
+  }
+});
+
+test.describe('with motion allowed', () => {
+  test.use({ reducedMotion: 'no-preference' });
+  test('pinning a part draws a short reaction that cleans up after itself; Still draws none', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => {
+      window.__layers = 0;
+      new MutationObserver((records) => records.forEach((r) => r.addedNodes.forEach((n) => { if (n.classList?.contains('fx-layer')) window.__layers += 1; }))).observe(document.body, { childList: true });
+    });
+    await cabinet(page);
+    const free = page.locator('.pc-star[aria-pressed="false"]').first();
+    await free.click();
+    await expect.poll(() => page.evaluate(() => window.__layers)).toBe(1);
+    await expect(page.locator('canvas.fx-layer')).toHaveCount(0);
+
+    await page.evaluate(() => { document.querySelector('.phone').dataset.motion = 'still'; });
+    await free.click();
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.__layers)).toBe(1);
+  });
+});

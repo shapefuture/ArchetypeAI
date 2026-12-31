@@ -174,7 +174,7 @@ export function Assessment() {
             <div className="grow kicker">{t('ethicsTitle')}</div>
             <Steps total={3} at={0} />
           </div>
-          <div className="card mt16" style={{ borderColor: 'var(--yolk)' }}>
+          <div className="card mt16" style={{ borderColor: 'var(--edge)' }}>
             <div className="kicker" style={{ color: 'var(--accent-text)' }}>{t('consent')}</div>
             <p className="sub mt8" style={{ color: 'var(--text)', fontSize: 14.5, lineHeight: 1.55 }}>
               {CONSENT_TEXT[lang]}
@@ -224,7 +224,7 @@ export function Assessment() {
               {[1, 2, 3, 4, 5].map((n) => {
                 const on = a.intensity === n;
                 return (
-                  <button key={n} className="likenum" style={on ? { background: 'var(--yolk)', color: '#16161c', borderColor: '#e6bc00' } : undefined}
+                  <button key={n} className="likenum" style={on ? { background: 'var(--yolk)', color: '#1A1A1A', borderColor: 'var(--outline)' } : undefined}
                     onClick={() => { setAns(current.id, { intensity: n, felt: n <= 2 ? 'low' : n <= 3 ? 'mid' : 'high' }); try { sfxTick(); } catch { /* */ } }}>
                     {n}
                   </button>
@@ -269,7 +269,7 @@ export function Assessment() {
                 {[1, 2, 3, 4, 5, 6, 7].map((n) => {
                   const on = stmts[i] === n;
                   return (
-                    <button key={n} className="likenum" style={on ? { background: 'var(--accent)', color: '#16161c', borderColor: '#e6bc00' } : undefined}
+                    <button key={n} className="likenum" style={on ? { background: 'var(--accent)', color: '#1A1A1A', borderColor: 'var(--outline)' } : undefined}
                       onClick={() => { const nx = [...stmts]; nx[i] = n; setStmts(nx); }}>
                       {n}
                     </button>
@@ -403,7 +403,7 @@ export function Descent() {
           </div>
         </div>
 
-        <button className="card block mt16 tap" onClick={cycle} style={{ textAlign: 'left', borderColor: 'var(--accent)', animation: 'screen-in .3s' }}>
+        <button className="card block mt16 tap" onClick={cycle} style={{ textAlign: 'left', borderColor: 'var(--outline)', animation: 'screen-in .3s' }}>
           <div className="row">
             <div className="kicker grow">{['🚪 ' + t('layer1'), '🛑 ' + t('layer2'), '💛 ' + t('layer3'), '🌀 ' + t('layer4')][layer]}</div>
             <span className="faint" style={{ fontSize: 11, fontWeight: 900 }}>{layer + 1}/4 ⇄</span>
@@ -532,7 +532,7 @@ export function QuickResults() {
         </div>
 
         {isSample && (
-          <div className="card flat mt16" role="status" style={{ borderColor: 'var(--accent)' }}>
+          <div className="card flat mt16" role="status" style={{ borderColor: 'var(--outline)' }}>
             <div className="kicker" style={{ color: 'var(--accent-text)' }}>{t('sampleBadge')}</div>
             <p className="sub mt6">{t('sampleNote')}</p>
           </div>
@@ -547,7 +547,7 @@ export function QuickResults() {
             <div className="faint mt4" style={{ fontSize: 12 }}>T {Math.round(prof.strongestResource.scoreT)} · {Math.round(prof.strongestResource.energy * 100)}%</div>
           </div>
         )}
-        <div className="card mt16" style={{ borderColor: 'var(--yolk)' }}>
+        <div className="card mt16" style={{ borderColor: 'var(--edge)' }}>
           <div className="kicker" style={{ color: 'var(--accent-text)' }}>{isSample ? t('sampleIllustrativeLabel') : t('constellation')}</div>
           <div className="h2" style={{ fontSize: 22, marginTop: 6 }}>{lang === 'ru' && prof.headlineRu ? prof.headlineRu : prof.headlineConstellation}</div>
           {!isSample && <p className="sub mt8" style={{ color: 'var(--text)' }}>{essay}</p>}
@@ -558,7 +558,7 @@ export function QuickResults() {
           </div>
         </div>
         {!!prof.validityFlags?.length && (
-          <div className="card flat mt12" style={{ borderColor: 'var(--accent)' }} role="status">
+          <div className="card flat mt12" style={{ borderColor: 'var(--outline)' }} role="status">
             <div className="kicker">{t('validityFlags')}</div>
             {prof.validityFlags.map((flag) => (
               <p className="sub mt6" key={flag}>• {t(flag === 'attention' ? 'validityAttentionFlag' : 'validityInfrequencyFlag')}</p>
@@ -753,7 +753,7 @@ export function QuickResults() {
           ))}
         </div>
 
-        <div className="card flat mt16" style={{ borderColor: 'var(--accent)' }}>
+        <div className="card flat mt16" style={{ borderColor: 'var(--outline)' }}>
           <div className="kicker" style={{ color: 'var(--accent-text)' }}>{t('myClients')}</div>
           <div className="row mt12" style={{ gap: 10 }}>
             <button className="btn grow" onClick={() => setOverlay('therapist')}>⊞ {t('viewMatrix')}</button>

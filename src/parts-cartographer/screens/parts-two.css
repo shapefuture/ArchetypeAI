@@ -1,6 +1,6 @@
 /* Assessment 2.0 screens. Uses the app's tokens; works at phone width with no horizontal scroll. */
 .p2 { display: grid; gap: 14px; padding: 16px; max-width: 640px; margin: 0 auto; }
-.p2-title { margin: 4px 0 0; font-size: 1.35rem; line-height: 1.25; }
+.p2-title { margin: 4px 0 0; font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
 .p2-kicker { margin: 0; font-size: 0.85rem; opacity: 0.8; }
 .p2-note { margin: 0; font-size: 0.9rem; opacity: 0.85; }
 .p2-status { margin: 0; min-height: 1.2em; font-weight: 600; }
@@ -8,7 +8,7 @@
 .p2-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .p2-card { display: grid; gap: 4px; text-align: left; width: 100%; padding: 12px; cursor: pointer; }
 .p2-card.p2-most, .p2-card.p2-least { outline: 2px solid currentColor; }
-.p2-tag { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.p2-tag { font-size: 0.75rem; font-weight: 700; }
 .p2-choices { display: grid; gap: 8px; grid-template-columns: 1fr; }
 .p2-choice { width: 100%; text-align: left; }
 .p2-choice.on { outline: 2px solid currentColor; }

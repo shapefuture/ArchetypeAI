@@ -296,19 +296,19 @@ export function FullAssessment() {
             <div className="grow kicker">{ui.ethicsTitle}</div>
             <Steps total={3} at={0} />
           </div>
-          <div className="card mt16" style={{ borderColor: 'var(--yolk)' }}>
+          <div className="card mt16" style={{ borderColor: 'var(--edge)' }}>
             <div className="kicker" style={{ color: 'var(--accent-text)' }}>{t('consent')}</div>
             <p className="sub mt8" style={{ color: 'var(--text)', fontSize: 14.5, lineHeight: 1.55 }}>{CONSENT_TEXT[lang]}</p>
             <p className="sub mt12">{ui.ethics1}</p>
             <p className="sub mt8">{ui.ethics2}</p>
           </div>
           {legacyFound && (
-            <div className="card flat mt12" role="status" style={{ borderColor: 'var(--accent)' }}>
+            <div className="card flat mt12" role="status" style={{ borderColor: 'var(--outline)' }}>
               <p className="sub">{ui.recalibrated}</p>
             </div>
           )}
           {legacy && (
-            <div className="card mt12" role="region" aria-label={ui.legacyTitle} style={{ borderColor: 'var(--accent)' }}>
+            <div className="card mt12" role="region" aria-label={ui.legacyTitle} style={{ borderColor: 'var(--outline)' }}>
               <div className="kicker" style={{ color: 'var(--accent-text)' }}>{ui.legacyTitle}</div>
               <p className="sub mt8">{ui.legacyBody(legacyCount, DESCENT_ITEM_COUNT)}</p>
               {noticeText && <p className="sub mt8" role="status">{noticeText}</p>}
@@ -318,7 +318,7 @@ export function FullAssessment() {
             </div>
           )}
           {!legacy && noticeText && (
-            <div className="card flat mt12" role="status" style={{ borderColor: 'var(--accent)' }}>
+            <div className="card flat mt12" role="status" style={{ borderColor: 'var(--outline)' }}>
               <p className="sub">{noticeText}</p>
             </div>
           )}
@@ -327,8 +327,10 @@ export function FullAssessment() {
             <div className="card flat mt8" key={sitting.name}>
               <div className="row">
                 <span className="chip">{index + 1}</span>
-                <b className="grow" style={{ marginLeft: 10 }}>{sitting.name}</b>
-                <span className="faint" style={{ fontSize: 12 }}>{sitting.meta}</span>
+                <div className="grow">
+                  <b>{sitting.name}</b>
+                  <div className="faint" style={{ fontSize: 12.5 }}>{sitting.meta}</div>
+                </div>
               </div>
             </div>
           ))}
@@ -378,7 +380,7 @@ export function FullAssessment() {
             <div className="grow kicker">{ui.fsTitle}</div>
             <Steps total={3} at={2} />
           </div>
-          <div className="card mt16" style={{ borderColor: 'var(--accent)' }}>
+          <div className="card mt16" style={{ borderColor: 'var(--outline)' }}>
             <div className="kicker" style={{ color: 'var(--accent-text)' }}>{ui.fsTitle}</div>
             <p className="sub mt8">{ui.fsSub}</p>
           </div>

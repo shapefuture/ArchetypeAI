@@ -13,6 +13,8 @@ import { downloadText } from '../core/file-download';
 import { isExamplePart, isSampleProfile, primaryRoutes, secondaryRoutes } from '../core/assessment-routes.ts';
 import { requestFocus } from '../core/focus-request.ts';
 import { energyKnown } from '../core/universe-controls.ts';
+import { OrbitArt, RitualArt, SunMascot } from '../ui/ink-art.jsx';
+import heroArt from '../assets/hero-inner-universe.webp';
 
 /* ═══════════ loading (shown only while local content is not yet ready; no timed wait) ═══════════ */
 export function Loading() {
@@ -60,9 +62,9 @@ export function Onboarding() {
   const { t, go, setDockTab } = useApp();
   const [i, setI] = useState(0);
   const slides = [
-    { t: t('ob1t'), b: t('ob1b'), traits: SEED_PARTS[0].traits, bg: '#3B9BFF' },
-    { t: t('ob2t'), b: t('ob2b'), traits: SEED_PARTS[8].traits, bg: '#FF2D8A' },
-    { t: t('ob3t'), b: t('ob3b'), traits: SEED_PARTS[12].traits, bg: '#3EE0B0' },
+    { t: t('ob1t'), b: t('ob1b'), traits: SEED_PARTS[0].traits, family: 'manager' },
+    { t: t('ob2t'), b: t('ob2b'), traits: SEED_PARTS[8].traits, family: 'exile' },
+    { t: t('ob3t'), b: t('ob3b'), traits: SEED_PARTS[12].traits, family: 'resource' },
   ];
   const s = slides[i];
   // Every exit, including Skip, lands on the Base tab where all three routes are offered side by side.
@@ -81,15 +83,14 @@ export function Onboarding() {
 
         <div style={{
           margin: '26px 0 8px', borderRadius: 34, height: 300, position: 'relative', overflow: 'hidden',
-          background: `radial-gradient(120% 130% at 50% 0%, ${s.bg}55, var(--surface) 70%)`,
-          border: '1.5px solid var(--line)',
+          background: `var(--t-${s.family})`,
+          border: '1.5px solid var(--outline)',
           display: 'grid', placeItems: 'center',
         }}>
-          <div className="blob" style={{ width: 220, height: 220, background: s.bg, top: -60, right: -50 }} />
           <div style={{ width: 165, position: 'relative' }} className="animate-idle" key={i}>
             <Character traits={s.traits} lite />
           </div>
-          <div style={{ position: 'absolute', bottom: 14, left: 18, fontFamily: 'var(--font-display)', fontSize: 13, color: '#16161c', background: '#FFD000', padding: '6px 12px', borderRadius: 999, boxShadow: '0 4px 0 #8a6d00' }}>
+          <div style={{ position: 'absolute', bottom: 14, left: 18, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13, color: '#1A1A1A', background: 'var(--yolk)', padding: '6px 13px', borderRadius: 999, border: '1.5px solid var(--outline)' }}>
             {t(['obK1', 'obK2', 'obK3'][i])}
           </div>
         </div>
@@ -119,14 +120,14 @@ export function Intro() {
   );
 }
 
-function PageHead({ kicker, title, right }) {
+function PageHead({ kicker, title, right, left }) {
   return (
-    <div className="row" style={{ paddingTop: 8, marginBottom: 6 }}>
+    <div className="row" style={{ paddingTop: 8, marginBottom: 14 }}>
+      {left}
       <div className="grow">
-        <div className="kicker">{kicker}</div>
-        <h1 className="h1" style={{ fontSize: 27 }}>{title}</h1>
+        <div className="row" style={{ gap: 8 }}><div className="kicker grow">{kicker}</div>{right}</div>
+        <h1 className="h1" style={{ fontSize: 25, marginTop: 3 }}>{title}</h1>
       </div>
-      {right}
     </div>
   );
 }
@@ -173,14 +174,14 @@ function BaseTab() {
       <PageHead
         kicker={new Date().toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
         title={<>{t('homeA')} <em>{t('homeB')}</em></>}
-        right={<div className="chip">{premium ? '💎 Plus' : t('free')}</div>}
+        left={<SunMascot size={50} className="mascot" />}
+        right={<div className="chip" style={{ fontSize: 12, padding: '4px 10px' }}>{premium ? '💎 Plus' : t('free')}</div>}
       />
 
       {/* hero: a saved result only. A sample is labelled as a sample, never as the user's constellation. */}
       {profile && (
-        <div className="card grad-dark" style={{ overflow: 'hidden', position: 'relative', background: 'linear-gradient(135deg, #1d1a2e, #322d4d)', padding: 20 }}>
-          <div className="blob" style={{ width: 180, height: 180, background: '#8B6CFF', top: -70, left: -40 }} />
-          <div className="row" style={{ position: 'relative' }}>
+        <div className="card grad-dark hero" style={{ padding: 20 }}>
+          <div className="row">
             <div className="grow">
               <div className="kicker" style={{ color: 'var(--accent-text)' }}>{sample ? t('sampleBadge') : t('resultsTitle')}</div>
               <div className="h2" style={{ marginTop: 6, fontSize: 20 }}>
@@ -197,7 +198,29 @@ function BaseTab() {
         </div>
       )}
 
+      {/* before a first result: who lives here, and the way to them */}
+      {!profile && (
+        <section className="card grad-dark hero" aria-labelledby="hero-title">
+          <div className="hero-copy">
+            <div className="kicker">{t('heroK')}</div>
+            <h2 className="h2" id="hero-title">{t('heroT')}</h2>
+            <p className="sub">{t('heroB')}</p>
+            <button className="btn primary mt12" onClick={() => go('cabinet')}>{t('heroGo')} →</button>
+          </div>
+          <img src={heroArt} alt="" width="880" height="491" decoding="async" />
+        </section>
+      )}
+
       <RouteChooser />
+
+      <section className="card frame ritual-teaser mt24" aria-labelledby="ritual-title">
+        <h2 className="h2" id="ritual-title">{t('ritualT')}</h2>
+        <p className="sub mt4">{t('ritualSub')}</p>
+        <ol>
+          {['ritual1T', 'ritual2T', 'ritual3T'].map((key, i) => <li key={key}><RitualArt step={i} size={48} /><span>{t(key)}</span></li>)}
+        </ol>
+        <button className="btn primary block" onClick={() => setOverlay('ritual')}>{t('ritualGo')}</button>
+      </section>
       <SupportSection />
 
       {/* quick actions */}
@@ -276,9 +299,9 @@ function RouteChooser() {
         onClick={() => openRoute(route, { go, setOverlay })}>
         <span className="opt-k" aria-hidden="true">{ROUTE_ICON[route.id]}</span>
         <span className="grow" style={{ display: 'grid', gap: 3 }}>
-          <span style={{ fontWeight: 900, fontSize: 15 }}>{t(copy.title)}</span>
-          <span className="mi-sub">{t(copy.purpose)}</span>
-          <span className="faint" style={{ fontSize: 12, fontWeight: 800 }}>{t(copy.effort)} · {t(copy.tag)}</span>
+          <span className="opt-title">{t(copy.title)}</span>
+          <span className="opt-sub">{t(copy.purpose)}</span>
+          <span className="faint" style={{ fontSize: 12.5, fontWeight: 600 }}>{t(copy.effort)} · {t(copy.tag)}</span>
           {!route.available && route.unavailableNote && <span className="faint" style={{ fontSize: 12, fontWeight: 800 }}>{t(route.unavailableNote)}</span>}
         </span>
       </button>
@@ -307,13 +330,13 @@ function SupportSection() {
         <button className="opt" onClick={() => setOverlay('booking')}>
           <span className="opt-k" aria-hidden="true">📅</span>
           <span className="grow">
-            <span style={{ fontWeight: 900, fontSize: 15, display: 'block' }}>{t('bookSession')}</span>
-            <span className="mi-sub" style={{ display: 'block' }}>{t('bookSub')}</span>
+            <span className="opt-title" style={{ display: 'block' }}>{t('bookSession')}</span>
+            <span className="opt-sub" style={{ display: 'block' }}>{t('bookSub')}</span>
           </span>
         </button>
         <button className="opt" onClick={() => setOverlay(premium ? 'coach' : 'paywall')}>
           <span className="opt-k" aria-hidden="true">✨</span>
-          <span className="grow" style={{ fontWeight: 900, fontSize: 15 }}>
+          <span className="grow opt-title">
             {t('coach')}{!premium && <span className="lock" style={{ marginLeft: 6 }}>🔒</span>}
           </span>
         </button>
@@ -329,11 +352,9 @@ function SkyTab() {
   return (
     <div className="scroll">
       <PageHead kicker={t('skyKick')} title={<>{t('nightA')} <em>{t('nightB')}</em></>} />
-      <div className="card" style={{ position: 'relative', overflow: 'hidden', textAlign: 'center', padding: 26 }}>
-        <div className="blob" style={{ width: 240, height: 240, background: '#3B9BFF', top: -90, right: -70 }} />
-        <div className="blob" style={{ width: 200, height: 200, background: '#FF2D8A', bottom: -80, left: -60 }} />
-        <div style={{ position: 'relative' }}>
-          <div style={{ fontSize: 54 }} className="animate-drift">🌌</div>
+      <div className="card grad-dark hero center" style={{ padding: 22 }}>
+        <OrbitArt parts={parts} />
+        <div>
           <div className="h2 mt8">{t('innerTitle')}</div>
           <p className="sub mt8">{t('search')} · {t('filters')} · {t('archetype')} · {t('compare')}</p>
           <button className="btn primary block mt16" style={{ minHeight: 54 }} onMouseEnter={() => {}} onClick={openSky}>
@@ -386,7 +407,7 @@ function YouTab() {
 
       <div className="section-title">{t('subscribe')}</div>
       <button className="plan press" style={{ width: '100%' }} onClick={() => setOverlay('paywall')}>
-        {premium && <span className="p-tag" style={{ background: '#3EE0B0', color: '#08321f', boxShadow: '0 3px 0 #1d9d78' }}>{t('activeTag')}</span>}
+        {premium && <span className="p-tag" style={{ background: '#3EE0B0', color: '#08321f' }}>{t('activeTag')}</span>}
         <span style={{ fontSize: 26 }}>{premium ? '💎' : '🔒'}</span>
         <span className="grow">
           <b style={{ fontFamily: 'var(--font-round)', fontSize: 16 }}>{premium ? t('premiumOn') : t('pwT')}</b>

@@ -243,7 +243,7 @@ export function CheckIn() {
       </div>
       <div className="ov-body">
         {dueVerdict ? (
-          <div className="card" style={{ borderColor: 'var(--accent)' }}>
+          <div className="card" style={{ borderColor: 'var(--outline)' }}>
             <div className="kicker">{ui.resurfaceTitle}</div>
             <blockquote className="h2 mt12" style={{ fontSize: 18, lineHeight: 1.5 }}>“{dueVerdict.text}”</blockquote>
             <p className="sub mt12">{ui.resurfaceTitle}</p>
@@ -318,7 +318,7 @@ export function CheckIn() {
             {jitaiCard && !jitaiAcknowledged && (() => {
               const copy = selectedJitaiCopy();
               return (
-                <div className="card mt16" style={{ borderColor: 'var(--accent)', textAlign: 'left', width: '100%' }}>
+                <div className="card mt16" style={{ borderColor: 'var(--outline)', textAlign: 'left', width: '100%' }}>
                   <div className="kicker" style={{ color: 'var(--accent-text)' }}>{copy.title}</div>
                   <p className="sub mt8">{copy.body}</p>
                   {jitaiCard.id === 'dual_bound_charter' && (

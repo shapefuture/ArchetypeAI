@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { useApp } from '../app.jsx';
 import { COLORS, EYES, FACES, HEADS, MOUTHS, SHAPES } from '../pal/traits.ts';
-import { EyesIcon, FaceIcon, HeadIcon, MouthIcon, ShapeIcon } from '../pal/Character.tsx';
+import { Character, EyesIcon, FaceIcon, HeadIcon, MouthIcon, ShapeIcon } from '../pal/Character.tsx';
+import { Seg } from '../ui/ui.jsx';
 
 /* Names of the shapes, eyes and mouths the customizer offers, for tooltips and screen readers, in the active language. */
 const TRAIT_NAMES = {
@@ -25,111 +26,120 @@ const COLOUR_NAMES_RU = {
   Mint: 'Мятный', Grape: 'Виноградный', Sky: 'Небесный', Cocoa: 'Шоколадный', Ink: 'Чернильный', Chalk: 'Меловой',
 };
 
-/* Cute chunky option buttons — style DNA from cutebuttons Customizer */
-const BTN = {
-  width: 46, height: 46, borderRadius: 16,
-  display: 'grid', placeItems: 'center',
-  background: 'var(--surface2)', border: '1.5px solid var(--line)',
-  boxShadow: '0 5px 0 rgba(0,0,0,.4), inset 0 1.5px 0 rgba(255,255,255,.1)',
-  transition: 'transform .1s, box-shadow .1s',
-  color: 'var(--text)',
-};
-const ON = {
-  ...BTN,
-  background: '#FFD000', color: '#16161c', borderColor: '#e6bc00',
-  transform: 'translateY(-2px)', boxShadow: '0 7px 0 #8a6d00',
-};
-
 function Section({ title, kicker, children }) {
   return (
     <div style={{ marginBottom: 20 }}>
       <div className="row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-        <h3 style={{ fontFamily: 'var(--font-round)', fontSize: 13.5, fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase' }}>{title}</h3>
-        <span className="faint" style={{ fontSize: 10, fontWeight: 900, letterSpacing: '.18em', textTransform: 'uppercase' }}>{kicker}</span>
+        <h3 style={{ fontFamily: 'var(--font-round)', fontSize: 15, fontWeight: 700 }}>{title}</h3>
+        <span className="faint" style={{ fontSize: 12 }}>{kicker}</span>
       </div>
       <div className="row wrap" style={{ gap: 9 }}>{children}</div>
     </div>
   );
 }
 
-export function CustomizerLike({ traits, onChange, disabled }) {
+/** `section` shows one group of controls (the studio tabs); without it every group is shown. */
+export function CustomizerLike({ traits, onChange, disabled, section }) {
   const { t, lang } = useApp();
   const headLabels = lang === 'ru' ? { none: 'Без украшения', beret: 'Лунный гребень', halo: 'Кольцо Сатурна', horns: 'Планета', party: 'Звёздный росток' } : { none: 'No topper', beret: 'Moon crest', halo: 'Saturn ring', horns: 'Planet stalk', party: 'Star sprout' };
   const names = TRAIT_NAMES[lang === 'ru' ? 'ru' : 'en'];
   const colourName = (colour) => (lang === 'ru' ? COLOUR_NAMES_RU[colour.name] ?? colour.name : colour.name);
-  const b = (on) => (on ? ON : BTN);
+  const show = (name) => !section || section === name;
+  const option = (trait, value, label, icon) => (
+    <button key={value} title={label} aria-label={label} aria-pressed={traits[trait] === value} disabled={disabled}
+      className={`trait-btn ${traits[trait] === value ? 'on' : ''}`} onClick={() => onChange({ [trait]: value })}>{icon}</button>
+  );
+  const extra = (trait, label) => (
+    <button disabled={disabled} aria-pressed={Boolean(traits[trait])} className={`chip ${traits[trait] ? 'on' : ''}`} style={{ minHeight: 44, padding: '0 16px' }}
+      onClick={() => onChange({ [trait]: !traits[trait] })}>{label} {traits[trait] ? t('onT') : t('offT')}</button>
+  );
   return (
     <div>
-      <Section title={t('edSil')} kicker={t('edAnat')}>
-        {SHAPES.map((s) => (
-          <button key={s} title={names.shape[s]} aria-label={names.shape[s]} aria-pressed={traits.shape === s} disabled={disabled} style={b(traits.shape === s)} onClick={() => onChange({ shape: s })}>
-            <ShapeIcon shape={s} className="" />
-          </button>
-        ))}
-      </Section>
-
-      <Section title={t('edFleece')} kicker={t('edDye')}>
+      {show('shape') && <Section title={t('edSil')} kicker={t('edAnat')}>
+        {SHAPES.map((s) => option('shape', s, names.shape[s], <ShapeIcon shape={s} className="" />))}
+      </Section>}
+      {show('colour') && <Section title={t('edFleece')} kicker={t('edDye')}>
         {COLORS.map((c) => (
           <button key={c.value} title={colourName(c)} aria-label={colourName(c)} aria-pressed={traits.color === c.value} disabled={disabled}
-            style={{
-              width: 40, height: 40, borderRadius: '50%', background: c.value,
-              border: '2px solid rgba(0,0,0,.35)',
-              boxShadow: '0 4px 0 rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.35)',
-              transform: traits.color === c.value ? 'scale(1.12)' : 'none',
-              outline: traits.color === c.value ? '3px solid #FFD000' : 'none',
-              outlineOffset: 2,
-            }}
-            onClick={() => onChange({ color: c.value })} />
+            className={`swatch ${traits.color === c.value ? 'on' : ''}`} style={{ background: c.value }} onClick={() => onChange({ color: c.value })} />
         ))}
-      </Section>
+      </Section>}
+      {show('face') && <>
+        <Section title={t('edGaze')} kicker={t('edWindows')}>{EYES.map((e) => option('eyes', e, names.eyes[e], <EyesIcon style={e} />))}</Section>
+        <Section title={t('edMug')} kicker={t('edOpt')}>{MOUTHS.map((m) => option('mouth', m, names.mouth[m], <MouthIcon style={m} />))}</Section>
+        <Section title={t('edFace')} kicker={t('edOptic')}>{FACES.map((f) => option('face', f, names.face[f], <FaceIcon style={f} />))}</Section>
+      </>}
+      {show('detail') && <>
+        <Section title={t('edLid')} kicker={t('edHead')}>{HEADS.map((h) => option('head', h, headLabels[h], <HeadIcon style={h} />))}</Section>
+        <Section title={t('edExtras')} kicker={t('edDrama')}>{extra('bow', t('edBow'))}{extra('cheeks', t('edBlush'))}</Section>
+      </>}
+    </div>
+  );
+}
 
-      <Section title={t('edGaze')} kicker={t('edWindows')}>
-        {EYES.map((e) => (
-          <button key={e} title={names.eyes[e]} aria-label={names.eyes[e]} aria-pressed={traits.eyes === e} disabled={disabled} style={b(traits.eyes === e)} onClick={() => onChange({ eyes: e })}>
-            <EyesIcon style={e} />
-          </button>
-        ))}
-      </Section>
-
-      <Section title={t('edMug')} kicker={t('edOpt')}>
-        {MOUTHS.map((m) => (
-          <button key={m} title={names.mouth[m]} aria-label={names.mouth[m]} aria-pressed={traits.mouth === m} disabled={disabled} style={b(traits.mouth === m)} onClick={() => onChange({ mouth: m })}>
-            <MouthIcon style={m} />
-          </button>
-        ))}
-      </Section>
-
-      <div className="row" style={{ gap: 20, alignItems: 'flex-start' }}>
-        <div className="grow">
-          <Section title={t('edLid')} kicker={t('edHead')}>
-            {HEADS.map((h) => (
-              <button key={h} title={headLabels[h]} aria-label={headLabels[h]} aria-pressed={traits.head === h} disabled={disabled} style={b(traits.head === h)} onClick={() => onChange({ head: h })}>
-                <HeadIcon style={h} />
-              </button>
-            ))}
-          </Section>
-        </div>
-        <div className="grow">
-          <Section title={t('edFace')} kicker={t('edOptic')}>
-            {FACES.map((f) => (
-              <button key={f} title={names.face[f]} aria-label={names.face[f]} aria-pressed={traits.face === f} disabled={disabled} style={b(traits.face === f)} onClick={() => onChange({ face: f })}>
-                <FaceIcon style={f} />
-              </button>
-            ))}
-          </Section>
-        </div>
+/* The studio stage: the character on a lit floor in its family's colour. It turns a little towards a mouse, hops when
+   its look changes, and can be seen whole or close up. */
+export function PartStage({ traits, family, name, stageRef, onShuffle, onUndo }) {
+  const { t } = useApp();
+  const [view, setView] = useState('whole');
+  const [look, setLook] = useState({ x: 0, y: 0 });
+  const turn = (event) => {
+    if (event.pointerType !== 'mouse') return;
+    const box = event.currentTarget.getBoundingClientRect();
+    setLook({ x: ((event.clientX - box.left) / box.width - 0.5) * 2, y: ((event.clientY - box.top) / box.height - 0.5) * 2 });
+  };
+  // The hop restarts by swapping between two identical animations, so the character is never remounted.
+  const lookKey = JSON.stringify(traits);
+  const hops = useRef({ key: lookKey, n: 0 });
+  if (hops.current.key !== lookKey) hops.current = { key: lookKey, n: hops.current.n + 1 };
+  return (
+    <div className={`studio-stage t-${family}`} onPointerMove={turn} onPointerLeave={() => setLook({ x: 0, y: 0 })}>
+      <i className="studio-light" aria-hidden="true" />
+      <i className="studio-floor" aria-hidden="true" />
+      <div className={`studio-camera ${view}`} ref={stageRef}>
+        <div className={hops.current.n ? `hop-${hops.current.n % 2}` : ''}><Character traits={traits} showShadow={false} look={look} keepLast /></div>
       </div>
+      <b className="studio-name">{name}</b>
+      <div className="studio-tools">
+        <button className="ibtn" aria-label={t('stShuffle')} title={t('stShuffle')} onClick={onShuffle}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c1.8 0 3-1.3 4-3M13.5 10c1-1.7 2.2-3 4-3H21M18 4l3 3-3 3M18 14l3 3-3 3" /></svg>
+        </button>
+        {onUndo && <button className="ibtn" aria-label={t('stUndo')} title={t('stUndo')} onClick={onUndo}>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12h-4" /></svg>
+        </button>}
+      </div>
+      <div className="studio-views" role="group" aria-label={t('stView')}>
+        <Seg options={[{ v: 'whole', l: t('stWhole') }, { v: 'close', l: t('stFace') }]} value={view} onChange={setView} />
+      </div>
+    </div>
+  );
+}
 
-      <Section title={t('edExtras')} kicker={t('edDrama')}>
-        <button disabled={disabled} style={{ ...b(traits.bow), width: 'auto', padding: '0 16px', fontSize: 13, fontWeight: 900, fontFamily: 'var(--font-round)' }}
-          onClick={() => onChange({ bow: !traits.bow })}>
-          {t('edBow')} {traits.bow ? t('onT') : t('offT')}
-        </button>
-        <button disabled={disabled} style={{ ...b(traits.cheeks), width: 'auto', padding: '0 16px', fontSize: 13, fontWeight: 900, fontFamily: 'var(--font-round)' }}
-          onClick={() => onChange({ cheeks: !traits.cheeks })}>
-          {t('edBlush')} {traits.cheeks ? t('onT') : t('offT')}
-        </button>
-      </Section>
+const STUDIO_TABS = [['shape', 'stShape'], ['colour', 'stColour'], ['face', 'stFace'], ['detail', 'stDetail']];
+/** One group of controls at a time, so the character stays in view while it changes. */
+export function StudioTabs({ traits, onChange }) {
+  const { t } = useApp();
+  const [tab, setTab] = useState('shape');
+  const id = useId();
+  const list = useRef(null);
+  const onKeyDown = (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = (STUDIO_TABS.findIndex(([name]) => name === tab) + step + STUDIO_TABS.length) % STUDIO_TABS.length;
+    setTab(STUDIO_TABS[next][0]);
+    list.current.children[next].focus();
+  };
+  return (
+    <div>
+      <div className="studio-tabs" role="tablist" aria-label={t('stLook')} ref={list} onKeyDown={onKeyDown}>
+        {STUDIO_TABS.map(([name, label]) => (
+          <button key={name} role="tab" id={`${id}-${name}`} aria-selected={tab === name} aria-controls={`${id}-panel`} tabIndex={tab === name ? 0 : -1} onClick={() => setTab(name)}>{t(label)}</button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`} className="studio-panel">
+        <CustomizerLike traits={traits} onChange={onChange} section={tab} />
+      </div>
     </div>
   );
 }

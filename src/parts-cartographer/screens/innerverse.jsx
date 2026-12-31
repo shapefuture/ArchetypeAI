@@ -237,7 +237,7 @@ export function Innerverse() {
       )}
 
       {/* segmented mode */}
-      <div className="row" style={{ padding: '10px 16px 0', gap: 8, pointerEvents: 'auto', position: 'relative', zIndex: 40, overflowX: 'auto' }}>
+      <div className="row uni-modes" style={{ padding: '10px 16px 0', gap: 8, pointerEvents: 'auto', position: 'relative', zIndex: 40, overflowX: 'auto' }}>
         <Seg value={universeMode} onChange={setUniverseMode} options={[
           { v: 'parts', l: t('uniAll') },
           { v: 'clusters', l: t('uniClusters') },
@@ -750,7 +750,7 @@ export function SpecialistView() {
             <button className="ibtn" aria-label={t('back')} onClick={() => go('assessment-results')}>‹</button>
             <div className="grow kicker">{t('therapist')}</div>
           </div>
-          <div className="card mt24" style={{ borderColor: 'var(--accent)' }}>
+          <div className="card mt24" style={{ borderColor: 'var(--outline)' }}>
             <div className="kicker" style={{ color: 'var(--accent-text)' }}>🪪 {t('attest')}</div>
             <p className="sub mt8">{tr('attestB2', lang)}</p>
             <button className="btn primary block mt16" onClick={() => { setAttested(true); try { localStorage.setItem('ifs.attested', '1'); } catch { /* */ } toast('✓ ' + t('attest')); }}>

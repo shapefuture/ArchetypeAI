@@ -57,11 +57,12 @@ const UniverseFail = named(loadOverlays, 'UniverseFail');
 const Journal = named(loadOverlays, 'Journal');
 const Share = named(loadOverlays, 'Share');
 const Booking = named(loadOverlays, 'Booking');
+const Ritual = lazy(() => import('./screens/ritual.jsx').then((module) => ({ default: module.Ritual })));
 
 /* Dialog names for screen readers: the overlay kind is a route id, not copy. */
 const OVERLAY_LABEL_KEYS = {
   booking: 'bookSession', login: 'loginT', mapgate: 'mapGateT', paywall: 'pwT',
-  'universe-fail': 'uniFailT', admin: 'adminTools', journal: 'journalT', help: 'helpT', install: 'installT',
+  'universe-fail': 'uniFailT', admin: 'adminTools', journal: 'journalT', ritual: 'ritualT', help: 'helpT', install: 'installT',
 };
 const overlayLabelKey = (kind) => OVERLAY_LABEL_KEYS[kind] ?? kind;
 
@@ -508,6 +509,7 @@ export default function App() {
       case 'restore': return <Suspense fallback={<Loading />}><BackupRestore /></Suspense>;
       case 'therapist': return <Therapist />;
       case 'journal': return <Journal />;
+      case 'ritual': return <Ritual />;
       case 'share': return <Share />;
       case 'booking': return <Booking />;
       case 'admin': return <Suspense fallback={<Loading />}><AdminDashboard /></Suspense>;
@@ -585,10 +587,10 @@ function Dock({ onSkyHover }) {
             <button key="fab" className="dock-fab"
               onClick={() => setOverlay('journal')}
               aria-label={t('journalT')}>
-              <svg className="fab-bolt" viewBox="0 0 24 24" aria-hidden="true">
+              <span className="fab-disc"><svg className="fab-bolt" viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="currentColor" fillRule="evenodd" clipRule="evenodd"
                   d="M5.25 4.5A2.25 2.25 0 0 1 7.5 2.25H19a.9.9 0 0 1 .9.9v15.7a.9.9 0 0 1-.9.9H7.5a2.25 2.25 0 0 0-2.25 2.25V4.5Zm4 4.6h7.4v1.7H9.25V9.1Zm0 3.3h7.4v1.7H9.25v-1.7Zm0 3.3h4.9v1.7H9.25v-1.7Z" />
-              </svg>
+              </svg></span>
               <span className="fab-label">{t('journalT')}</span>
             </button>
           );
@@ -598,11 +600,10 @@ function Dock({ onSkyHover }) {
           return <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d={map[name]} /></svg>;
         };
         return (
-          <button key={tab.id} className={`dock-tab ${dockTab === tab.id ? 'on' : ''}`} onClick={() => onTab(tab.id)}>
+          <button key={tab.id} className={`dock-tab ${dockTab === tab.id ? 'on' : ''}`} aria-current={dockTab === tab.id ? 'page' : undefined} onClick={() => onTab(tab.id)}>
             <span className="d-ico"><Icon name={tab.ico} /></span>
             <span>{tab.label}</span>
             {tab.id === 'coach' && !premium && <span className="d-lock">🔒</span>}
-            <span className="d-dot" />
           </button>
         );
       })}

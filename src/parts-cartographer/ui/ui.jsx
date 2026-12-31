@@ -61,7 +61,7 @@ export function Radar({ data, size = 240, labels }) {
             <circle cx={pt(i, data[k] * R)[0]} cy={pt(i, data[k] * R)[1]} r={4} fill="#FFD000" stroke="#16161c" strokeWidth={1.5} />
             <text x={lx} y={ly} textAnchor="middle" dominantBaseline="central"
               fontSize={labels ? 9.5 : 10.5} fontWeight={800} fill="currentColor" opacity={0.75}
-              style={{ fontFamily: 'Fredoka, Nunito, sans-serif', textTransform: 'uppercase', letterSpacing: '.04em' }}>
+              style={{ fontFamily: 'var(--font-round)' }}>
               {labels ? labels[k] : k.slice(0, 6)}
             </text>
           </g>

@@ -1,6 +1,8 @@
 import React, { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { StatusBar } from './ui/ui.jsx';
 import { ModalLayer } from './ui/modal-layer.jsx';
+import { SideNav } from './ui/side-nav.jsx';
+import { useDesktop } from './ui/use-desktop.ts';
 import { store, KEYS } from './core/local-store';
 import { REMINDERS_KEY, readReminderSettings, reminderDecision } from './core/reminder-policy.ts';
 import { auth } from './core/auth.service.ts';
@@ -64,6 +66,10 @@ const OVERLAY_LABEL_KEYS = {
   booking: 'bookSession', login: 'loginT', mapgate: 'mapGateT', paywall: 'pwT',
   'universe-fail': 'uniFailT', admin: 'adminTools', journal: 'journalT', ritual: 'ritualT', help: 'helpT', install: 'installT',
 };
+/* On a wide window the side menu stays beside these screens. The assessments and onboarding hide it: one thing at a time. */
+const MENU_SCREENS = new Set(['intro', 'cabinet', 'universe', 'innerverse', 'assessment-results', 'specialist-client-view']);
+/* Questions that need an answer first, so they cover the menu too. Every other overlay is a page beside it. */
+const DIALOG_OVERLAYS = new Set(['install', 'mapgate', 'universe-fail']);
 const overlayLabelKey = (kind) => OVERLAY_LABEL_KEYS[kind] ?? kind;
 
 /**
@@ -532,15 +538,18 @@ export default function App() {
     }
   })();
 
-  const showDock = state === 'intro';
+  const desktop = useDesktop();
+  const showMenu = desktop && MENU_SCREENS.has(state);
+  const showDock = state === 'intro' && !desktop;
+  const pageBesideMenu = showMenu && overlayKind !== null && !DIALOG_OVERLAYS.has(overlayKind);
 
   return (
     <AppCtx.Provider value={ctx}>
       <div className="stage">
-        <div className="stage-caption">{lang === 'ru' ? 'Innerverse · ваша внутренняя система' : 'Innerverse · your inner system'}</div>
-        <div className="phone grain" data-theme={theme} data-motion={sensory.motion}
+        <div className={`phone grain ${showMenu ? 'with-rail' : ''}`} data-screen={state} data-theme={theme} data-motion={sensory.motion}
           data-texture={sensory.texture ? 'rich' : 'quiet'} data-density={sensory.density}>
           <StatusBar />
+          {showMenu && <SideNav inert={Boolean(sheet) || (overlayKind !== null && !pageBesideMenu)} onMapHover={prefetchUni} />}
 
           {/* three.js canvas — OUTSIDE the switch */}
           <div id="universe-host" className={`universe-host ${state === 'universe' ? 'on' : ''}`} />
@@ -557,7 +566,7 @@ export default function App() {
           {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
 
           {sheetEl && <ModalLayer label={t('parts')} onClose={() => setSheet(null)}><RouteBoundary resetKey={sheet?.type}><Suspense fallback={<Loading />}>{sheetEl}</Suspense></RouteBoundary></ModalLayer>}
-          {ov && <ModalLayer key={`${user?.linked ? user.uid : 'guest'}:${typeof overlay === 'string' ? overlay : overlay?.kind}`} label={t(overlayLabelKey(typeof overlay === 'string' ? overlay : overlay?.kind))} onClose={() => setOverlay(null)}><RouteBoundary resetKey={typeof overlay === 'string' ? overlay : overlay?.kind}><Suspense fallback={<Loading />}>{ov}</Suspense></RouteBoundary></ModalLayer>}
+          {ov && <ModalLayer key={`${user?.linked ? user.uid : 'guest'}:${typeof overlay === 'string' ? overlay : overlay?.kind}`} label={t(overlayLabelKey(typeof overlay === 'string' ? overlay : overlay?.kind))} modal={!pageBesideMenu} onClose={() => setOverlay(null)}><RouteBoundary resetKey={typeof overlay === 'string' ? overlay : overlay?.kind}><Suspense fallback={<Loading />}>{ov}</Suspense></RouteBoundary></ModalLayer>}
         </div>
       </div>
     </AppCtx.Provider>

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 
 import './styles.css';
 import './ui/ink.css';
+import './ui/responsive.css';
 
 import App from './app.jsx';
 import { AppErrorBoundary } from './ui/app-error-boundary.jsx';

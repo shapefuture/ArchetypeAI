@@ -75,7 +75,7 @@ export function Onboarding() {
   };
   return (
     <div className="screen">
-      <div className="scroll no-dock" style={{ display: 'flex', flexDirection: 'column' }}>
+      <div className="scroll no-dock onboarding" style={{ display: 'flex', flexDirection: 'column' }}>
         <div className="row" style={{ paddingTop: 4 }}>
           <div className="grow"><Steps total={3} at={i} /></div>
           <button className="ghost" style={{ fontWeight: 900, color: 'var(--text-faint)', fontSize: 14 }} onClick={finish}>{t('skip')}</button>
@@ -211,8 +211,9 @@ function BaseTab() {
         </section>
       )}
 
+      <div className="home-cols">
       <RouteChooser />
-
+      <div>
       <section className="card frame ritual-teaser mt24" aria-labelledby="ritual-title">
         <h2 className="h2" id="ritual-title">{t('ritualT')}</h2>
         <p className="sub mt4">{t('ritualSub')}</p>
@@ -222,10 +223,12 @@ function BaseTab() {
         <button className="btn primary block" onClick={() => setOverlay('ritual')}>{t('ritualGo')}</button>
       </section>
       <SupportSection />
+      </div>
+      </div>
 
-      {/* quick actions */}
-      <div className="section-title">{t('base')}</div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+      {/* quick actions; on a wide window the side menu has them */}
+      <div className="section-title phone-only">{t('base')}</div>
+      <div className="phone-only quick-grid">
         {actions.map((a) => (
           <button key={a.k} className="opt" style={{ padding: 13 }} onClick={a.on}>
             <span className="opt-k" style={{ background: 'var(--surface2)', fontSize: 18 }}>{a.ico}</span>
@@ -262,7 +265,7 @@ function BaseTab() {
 
       {/* system menu */}
       <div className="section-title">{t('settings')}</div>
-      <div className="card flat" style={{ padding: '4px 16px' }}>
+      <div className="card flat menu-grid" style={{ paddingBlock: 4 }}>
         {menu.map((m, i) => (
           <button key={i} className="menu-item" style={i === menu.length - 1 ? { borderBottom: 'none' } : undefined} onClick={m.on}>
             <span className="mi-ico">{m.ico}</span>
@@ -352,7 +355,7 @@ function SkyTab() {
   return (
     <div className="scroll">
       <PageHead kicker={t('skyKick')} title={<>{t('nightA')} <em>{t('nightB')}</em></>} />
-      <div className="card grad-dark hero center" style={{ padding: 22 }}>
+      <div className="card grad-dark hero hero-orbit center" style={{ padding: 22 }}>
         <OrbitArt parts={parts} />
         <div>
           <div className="h2 mt8">{t('innerTitle')}</div>
@@ -367,7 +370,7 @@ function SkyTab() {
         </div>
       </div>
       <div className="section-title">{FAMILY_LABELS.manager[lang]} · {FAMILY_LABELS.exile[lang]} · …</div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+      <div className="family-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         {['manager', 'firefighter', 'exile', 'resource'].map((f) => (
           <div key={f} className="card flat row" style={{ padding: 14 }}>
             <Crest family={f} />
@@ -391,7 +394,7 @@ function YouTab() {
   const { t, lang, setLang, theme, setTheme, sensory, sensoryStored, applySensoryPreset, updateSensory, premium, setOverlay, user, go, toast, telemetry } = useApp();
   const [showData, setShowData] = useState(false);
   return (
-    <div className="scroll">
+    <div className="scroll narrow">
       <PageHead kicker={t('you')} title={<>{t('setA')} <em>{t('setB')}</em></>} />
 
       <div className="card row">
@@ -420,7 +423,7 @@ function YouTab() {
       <div className="card">
         <div className="row mb12">
           <span className="grow" style={{ fontWeight: 900 }}>{t('language')}</span>
-          <div style={{ width: 190 }}>
+          <div style={{ width: 212 }}>
             <div className="seg">
               <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>EN</button>
               <button className={lang === 'ru' ? 'on' : ''} onClick={() => setLang('ru')}>RU</button>
@@ -429,7 +432,7 @@ function YouTab() {
         </div>
         <div className="row">
           <span className="grow" style={{ fontWeight: 900 }}>{t('theme')}</span>
-          <div style={{ width: 190 }}>
+          <div style={{ width: 212 }}>
             <div className="seg">
               <button className={theme === 'dark' ? 'on' : ''} onClick={() => setTheme('dark')}>🌙 {t('dark')}</button>
               <button className={theme === 'light' ? 'on' : ''} onClick={() => setTheme('light')}>☀️ {t('light')}</button>

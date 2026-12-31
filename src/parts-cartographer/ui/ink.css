@@ -131,3 +131,5 @@ canvas.fx-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointe
 .swatch:active { transform: scale(1.12, .82); transition: transform var(--press); }
 .swatch.on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5.5px var(--text); }
 .studio-foot { position: sticky; bottom: -34px; margin: 16px -20px -34px; padding: 12px 20px 26px; gap: 10px; background: var(--bg); border-top: 1px solid var(--line); z-index: 3; }
+
+.quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

@@ -503,7 +503,7 @@ export function SynastryOv() {
   return (
     <div className="overlay">
       {ovHead('💞 ' + t('synastry'), () => setOverlay(null))}
-      <div style={{ padding: '0 20px 6px' }}>
+      <div className="ov-tabs">
         <Seg value={tab} onChange={setTab} options={[
           { v: 'gen', l: t('generateCode') },
           { v: 'paste', l: t('pasteCode') },
@@ -1614,6 +1614,8 @@ export function Journal() {
       <div className="ov-body">
         <p className="sub">{t('journalSub')}</p>
 
+        <div className="two-sides mt12">
+        <div>
         {/* IFS how-to */}
         <div className="card flat mt12">
           <div className="kicker" style={{ color: 'var(--accent-text)' }}>{t('journalHow')}</div>
@@ -1653,6 +1655,8 @@ export function Journal() {
         </div>
         <button className="btn primary block mt12" onClick={save}>✎ {t('jSave')}</button>
 
+        </div>
+        <div>
         {entries.length > 0 && <JournalChart entries={entries} />}
 
         {/* saved trailheads */}
@@ -1675,6 +1679,8 @@ export function Journal() {
             </div>
           </div>
         ))}
+        </div>
+        </div>
         <div style={{ height: 20 }} />
       </div>
     </div>

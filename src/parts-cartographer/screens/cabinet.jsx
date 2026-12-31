@@ -190,11 +190,12 @@ export function Cabinet() {
           <button className="ibtn" aria-label={t('back')} onClick={() => go('intro')}>‹</button>
           <div className="grow">
             <div className="kicker">{t('cabinet')}</div>
-            <div className="h2">{t('cabinetTitle')}</div>
+            <h1 className="h2 page-title">{t('cabinetTitle')}</h1>
           </div>
           <button className="ibtn hot" aria-label={t('newPart')} onClick={addPart}>+</button>
         </div>
         <p className="faint" style={{ fontSize: 13, margin: '6px 2px 12px' }}>{t('cabinetSub')}</p>
+        <div className="cab-tools">
         <Seg options={[{ v: 'cards', l: t('viewCards') }, { v: 'wheel', l: t('viewWheel') }]} value={view} onChange={setView} />
 
         {/* part-type dropdown (item 14) */}
@@ -210,6 +211,7 @@ export function Cabinet() {
           <span className="opt-k" style={{ background: 'var(--surface2)', fontSize: 18 }}>⚗️</span>
           <span className="grow" style={{ fontSize: 14.5 }}>{t('chemistry')}</span>
         </button>
+        </div>
 
         {view === 'wheel' && list.length > 0 ? <PartsWheel parts={list} onOpen={(id) => setSheet({ type: 'part', id })} /> : <div className="part-grid mt16">
           {list.map((p) => (
@@ -233,6 +235,7 @@ export function Cabinet() {
           )}
         </div>}
 
+        <div className="panel-cols">
         <div className="card mt24">
           <div className="row">
             <div className="grow">
@@ -313,6 +316,7 @@ export function Cabinet() {
             <span aria-hidden="true">›</span>
           </button>
         )}
+        </div>
       </div>
     </div>
   );
@@ -421,7 +425,7 @@ export function PartEditor({ part }) {
     <Sheet open title={t('editPart')} onClose={() => setSheet(null)}>
       <PartStage traits={draft.traits} family={draft.family} name={draft.name} stageRef={stage}
         onShuffle={shuffle} onUndo={past.length ? undo : null} />
-      <div className="row mt16">
+      <div className="row mt16 studio-who">
         <div className="field grow"><label htmlFor={nameId}>{t('nameLabel')}</label>
           <input id={nameId} value={draft.name} onChange={(e) => patch({ name: e.target.value })} />
         </div>
@@ -436,9 +440,9 @@ export function PartEditor({ part }) {
         </div>
       </div>
 
-      <StudioTabs traits={draft.traits} onChange={(tr2) => patch({ traits: { ...draft.traits, ...tr2 } })} />
+      <div className="studio-look"><StudioTabs traits={draft.traits} onChange={(tr2) => patch({ traits: { ...draft.traits, ...tr2 } })} /></div>
 
-      <PartVersionHistory partId={draft.id} text={draft.name} lang={lang} onRestore={(text) => patch({ name: text })} />
+      <div className="studio-history"><PartVersionHistory partId={draft.id} text={draft.name} lang={lang} onRestore={(text) => patch({ name: text })} /></div>
 
       <div className="row studio-foot">
         <button className="btn ghost grow" onClick={() => setSheet(null)}>{t('cancel')}</button>

@@ -134,34 +134,14 @@ input, select, textarea { font-family: inherit; color: inherit; }
 input { caret-color: var(--yolk); }
 input[type='time'] { color-scheme: inherit; }
 
-/* ---------- stage & phone ---------- */
-.stage {
-  height: 100%;
-  display: grid; place-items: center;
-  background: var(--surface2);
-}
+/* ---------- app shell: the whole window at every width (ui/responsive.css) ---------- */
+.stage { height: 100%; }
 .phone {
-  position: relative;
-  width: min(430px, 100vw);
-  height: min(924px, 100dvh);
-  background: var(--bg);
-  border-radius: 52px;
-  overflow: hidden;
-  box-shadow: 0 0 0 10px #0B0C22, 0 0 0 11.5px #3A3D73, 0 44px 90px -20px #000c;
+  position: relative; width: 100%; height: 100vh; height: 100dvh;
+  background: var(--bg); overflow: hidden; overflow: clip; /* clip: focus must never scroll the shell itself */
   display: flex; flex-direction: column;
   isolation: isolate;
 }
-[data-theme='light'] .phone { box-shadow: 0 0 0 10px #FFFFFF, 0 0 0 11.5px #1A1A1A, 0 44px 90px -30px #0003; }
-@media (max-width: 520px), (max-height: 700px) {
-  .stage { display: block; }
-  .phone { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; }
-}
-.stage-caption {
-  position: fixed; top: 24px; left: 0; right: 0; text-align: center;
-  color: var(--text-faint); font-size: 12px; font-weight: 800;
-  letter-spacing: .18em; text-transform: uppercase; pointer-events: none; z-index: 5;
-}
-@media (max-width: 520px), (max-height: 1040px) { .stage-caption { display: none; } }
 
 /* grain (cutebuttons) */
 .grain::after {
@@ -187,7 +167,7 @@ input[type='time'] { color-scheme: inherit; }
 .sb-icons { display: flex; gap: 6px; align-items: center; }
 
 /* A full page over the app keeps the same status bar above it. */
-.phone:has(.overlay:not(.center)) .statusbar { z-index: 61; }
+.phone:has(.overlay:not(.center):not(:has(> .sheet))) .statusbar { z-index: 61; }
 
 /* ---------- screens ---------- */
 .screen {

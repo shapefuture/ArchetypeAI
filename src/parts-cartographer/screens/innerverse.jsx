@@ -205,9 +205,9 @@ export function Innerverse() {
   };
 
   return (
-    <div className="screen" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', paddingTop: 42 }}>
+    <div className="screen uni-screen">
       {/* top bar */}
-      <div className="row" style={{ padding: '14px 16px 0', pointerEvents: 'auto', position: 'relative', zIndex: 40 }}>
+      <div className="row uni-bar" style={{ padding: '14px 16px 0', pointerEvents: 'auto', position: 'relative', zIndex: 40 }}>
         <div className="uni-search row grow" style={{ gap: 8 }}>
           <input value={q} onChange={(e) => setQ(e.target.value)}
             aria-label={t('summon')}
@@ -221,8 +221,7 @@ export function Innerverse() {
         <button className="ibtn" aria-label={t('back')} onClick={() => go('intro')}>‹</button>
       </div>
       {q.trim() && (
-        <div className="card" role="listbox" aria-label={lang === 'ru' ? 'Результаты поиска частей' : 'Part search results'}
-          style={{ position: 'absolute', top: 94, left: 16, right: 16, zIndex: 55, pointerEvents: 'auto', maxHeight: 230, overflowY: 'auto', background: 'var(--surface)' }}>
+        <div className="card uni-results" role="listbox" aria-label={lang === 'ru' ? 'Результаты поиска частей' : 'Part search results'}>
           {searchMatches.map((part) => (
             <button key={part.id} type="button" role="option" aria-selected="false" className="row" onClick={() => openPart(part)}
               style={{ width: '100%', padding: '9px 4px', textAlign: 'left', color: 'var(--text)', borderBottom: '1px solid var(--line)' }}>
@@ -281,7 +280,7 @@ export function Innerverse() {
       )}
 
       {universeMode === 'stories' && (
-        <div className="card" style={{ position: 'absolute', left: 16, right: 16, top: 112, maxHeight: 'calc(100% - 225px)', overflowY: 'auto', zIndex: 32, pointerEvents: 'auto', background: 'var(--surface)' }}>
+        <div className="card uni-story">
           <div className="kicker">{storyHeadline || t('universe')}</div>
           {storyEssay && <p className="sub mt8">{storyEssay}</p>}
           {!storyEssay && <p className="sub mt8">{lang === 'ru' ? 'Изучите части с наибольшей энергией и откройте любую для подробностей.' : 'Meet the most energized visible parts; open any one for its detail card.'}</p>}
@@ -298,7 +297,7 @@ export function Innerverse() {
       )}
 
       {panel && (
-        <div className="card iv-panel-host" role="dialog" aria-label={PANEL_NAMES[panel]?.[lang === 'ru' ? 1 : 0]} style={{ position: 'absolute', left: 16, right: 16, top: 112, bottom: 96, zIndex: 44, pointerEvents: 'auto', overflowY: 'auto', background: 'var(--surface)' }}>
+        <div className="card iv-panel-host" role="dialog" aria-label={PANEL_NAMES[panel]?.[lang === 'ru' ? 1 : 0]}>
           <button className="ibtn iv-panel-close" aria-label={t('close')} onClick={closePanel}>✕</button>
           {panel === 'replay' && <ReplayStudio />}
           {panel === 'negotiation' && <InnerNegotiation />}
@@ -325,7 +324,7 @@ export function Innerverse() {
 
       {/* compare tray */}
       {compare.length === 2 && (
-        <div className="card" style={{ position: 'absolute', left: 16, right: 16, top: 118, zIndex: 45, pointerEvents: 'auto', animation: 'screen-in .3s', background: 'var(--surface)' }}>
+        <div className="card uni-compare">
           <div className="kicker">{t('compare')}</div>
           <div className="row mt8" style={{ gap: 10 }}>
             {compare.map((id) => {

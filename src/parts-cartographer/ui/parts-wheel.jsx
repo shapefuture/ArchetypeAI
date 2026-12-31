@@ -6,6 +6,7 @@ import { WHEEL, wheelSectors, wheelView } from '../core/parts-wheel.ts';
 import { energyText } from '../core/universe-controls.ts';
 import { isExamplePart } from '../core/assessment-routes.ts';
 import { react } from '../services/react-fx.ts';
+import { useDesktop } from './use-desktop.ts';
 
 /* A rim name wraps at its space rather than being cut. */
 const rimLines = (name) => (name.length > 11 && name.includes(' ') ? [name.slice(0, name.lastIndexOf(' ')), name.slice(name.lastIndexOf(' ') + 1)] : [name]);
@@ -13,6 +14,7 @@ const rimLines = (name) => (name.length > 11 && name.includes(' ') ? [name.slice
 /** Every part as a sector around the Self, as long as its energy now. A sector opens its part. */
 export function PartsWheel({ parts, onOpen }) {
   const { t, lang } = useApp();
+  const desktop = useDesktop();
   const sectors = useMemo(() => wheelSectors(parts), [parts]);
   const [start, side] = wheelView(sectors.length);
   const pct = (value) => `${(value / side) * 100}%`;
@@ -30,7 +32,7 @@ export function PartsWheel({ parts, onOpen }) {
             const part = byId.get(sector.id);
             const open = (event) => { react(event.currentTarget, 'saved'); onOpen(sector.id); };
             return (
-              <g key={sector.id} role="button" tabIndex={0} className={`wheel-sector f-${sector.family} ${sector.known ? '' : 'unknown'}`} style={{ '--i': i }}
+              <g key={sector.id} role="button" tabIndex={0} className={`wheel-sector f-${sector.family} ${sector.known ? '' : 'unknown'} ${near === sector.id ? 'near' : ''}`} style={{ '--i': i }}
                 aria-label={`${part.name}, ${FAMILY_LABELS[part.family][lang]}, ${t('wheelEnergy')}: ${energyText(part, lang)}`}
                 onClick={open} onPointerEnter={() => setNear(sector.id)} onFocus={() => setNear(sector.id)} onBlur={() => setNear(null)}
                 onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(event); } }}>
@@ -51,6 +53,17 @@ export function PartsWheel({ parts, onOpen }) {
           </span>
         ))}
       </div>
+      {/* A wide window has room for every name, which the rim does not. */}
+      {desktop && (
+        <ul className="wheel-list" aria-label={t('wheelList')}>
+          {sectors.map((sector) => { const part = byId.get(sector.id); return (
+            <li key={sector.id}><button className={`f-${sector.family} ${near === sector.id ? 'near' : ''}`} onClick={() => onOpen(sector.id)}
+              onPointerEnter={() => setNear(sector.id)} onPointerLeave={() => setNear(null)} onFocus={() => setNear(sector.id)} onBlur={() => setNear(null)}>
+              <i aria-hidden="true" /><span className="grow">{part.name}</span><b>{energyText(part, lang)}</b>
+            </button></li>
+          ); })}
+        </ul>
+      )}
       <p className="wheel-caption" aria-hidden="true">
         {shown ? <><b>{shown.name}</b> · {energyText(shown, lang)}</> : t('wheelHint')}
       </p>

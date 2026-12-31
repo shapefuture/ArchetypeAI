@@ -2,7 +2,7 @@
    Components reuse styles.css classes (card, field, seg, chip, btn, sub, kicker) and add only what they need here. */
 
 .iv-panel-host {
-  position: absolute; left: 12px; right: 12px; top: 150px; bottom: 96px; z-index: 50;
+  position: absolute; /* placed by ui/responsive.css */
   pointer-events: auto; overflow-y: auto; scrollbar-width: none;
   background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-lg);
   box-shadow: var(--shadow-card); padding: 12px 16px 18px;

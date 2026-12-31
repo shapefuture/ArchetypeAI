@@ -609,6 +609,8 @@ export const STRINGS = {
   heroT: s('Who is speaking inside?', 'Кто говорит внутри?'),
   heroB: s('Meet your parts, learn what each one is trying to do for you, and grow a warmer relationship with yourself.', 'Познакомьтесь со своими частями, узнайте, чего каждая из них хочет для вас, и постройте более тёплые отношения с собой.'),
   heroGo: s('Meet my parts', 'Исследовать мои части'),
+  tools: s('Tools', 'Инструменты'),
+  wheelList: s('Parts on the wheel', 'Части на колесе'),
   pinPart: s('Pin', 'Закрепить'),
   viewCards: s('Cards', 'Карточки'),
   viewWheel: s('Wheel', 'Колесо'),

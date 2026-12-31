@@ -63,7 +63,7 @@ export const IV_PARTS: IvPart[] = [
   { id: 'controller', fam: 'manager', color: '#D5793B', glyph: { e: 'dot', m: 'flat' }, shape: 'controller', ax: refAx('controller'), name: ['The Controller', 'Контролёр'], short: ['Controller', 'Контролёр'] },
   { id: 'analyst', fam: 'manager', color: '#7BA3D0', glyph: { e: 'glasses', m: 'flat' }, shape: 'analyst', ax: refAx('analyst'), name: ['The Analyst', 'Аналитик'], short: ['Analyst', 'Аналитик'] },
   { id: 'hermit', fam: 'manager', color: '#8A87A8', glyph: { e: 'lid', m: 'smile' }, shape: 'hermit', ax: refAx('hermit'), name: ['The Hermit', 'Отшельник'], short: ['Hermit', 'Отшельник'] },
-  { id: 'bypasser', fam: 'manager', color: '#CDB32E', glyph: { e: 'big', m: 'smile' }, shape: 'bypasser', ax: refAx('bypasser'), name: ['The Bypasser', 'Обходчик'], short: ['Bypasser', 'Обходчик'] },
+  { id: 'bypasser', fam: 'manager', color: '#CDB32E', glyph: { e: 'big', m: 'smile' }, shape: 'bypasser', ax: refAx('bypasser'), name: ['The Bypasser', 'Вечный оптимист'], short: ['Bypasser', 'Вечный оптимист'] },
   // Firefighters — reactive extinguishers
   { id: 'numb', fam: 'firefighter', color: '#9AA3AC', glyph: { e: 'lid', m: 'flat' }, shape: 'numb', ax: refAx('numb'), name: ['The Numb', 'Онемение'], short: ['Numb', 'Онемение'] },
   { id: 'rebel', fam: 'firefighter', color: '#DE5F50', glyph: { e: 'star', m: 'grin' }, shape: 'rebel', ax: refAx('rebel'), name: ['The Rebel', 'Бунтарь'], short: ['Rebel', 'Бунтарь'] },
@@ -76,7 +76,7 @@ export const IV_PARTS: IvPart[] = [
   // Resources — the grown strengths
   { id: 'sage', fam: 'resource', color: '#2FA39E', glyph: { e: 'lid', m: 'smile' }, shape: 'sage', ax: refAx('sage'), name: ['The Sage', 'Мудрец'], short: ['Sage', 'Мудрец'] },
   { id: 'warrior', fam: 'resource', color: '#2E9967', glyph: { e: 'dot', m: 'grit' }, shape: 'warrior', ax: refAx('warrior'), name: ['The Warrior', 'Воин'], short: ['Warrior', 'Воин'] },
-  { id: 'caregiver', fam: 'resource', color: '#E97F63', glyph: { e: 'big', m: 'smile' }, shape: 'caregiver', ax: refAx('caregiver'), name: ['The Caregiver', 'Заботник'], short: ['Caregiver', 'Заботник'] },
+  { id: 'caregiver', fam: 'resource', color: '#E97F63', glyph: { e: 'big', m: 'smile' }, shape: 'caregiver', ax: refAx('caregiver'), name: ['The Caregiver', 'Заботливый'], short: ['Caregiver', 'Заботливый'] },
   { id: 'explorer', fam: 'resource', color: '#3FA9B5', glyph: { e: 'star', m: 'smile' }, shape: 'explorer', ax: refAx('explorer'), name: ['The Explorer', 'Исследователь'], short: ['Explorer', 'Исследователь'] },
 ];
 

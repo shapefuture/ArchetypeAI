@@ -185,7 +185,7 @@ export function Practice() {
     };
     const russian = {
       taskmaster: 'Деятель', inner_critic: 'Внутренний критик', pleaser: 'Угодник', controller: 'Контролёр',
-      analyst: 'Аналитик', hermit: 'Отшельник', bypasser: 'Обходчик', numb: 'Онемение', rebel: 'Бунтарь', charmer: 'Обаяшка',
+      analyst: 'Аналитик', hermit: 'Отшельник', bypasser: 'Вечный оптимист', numb: 'Онемение', rebel: 'Бунтарь', charmer: 'Обаяшка',
       abandoned: 'Брошенный', ashamed: 'Стыдящийся', frightened: 'Напуганный', unseen: 'Незамеченный',
     };
     return (lang === 'ru' ? russian[id] : english[id]) ?? id;

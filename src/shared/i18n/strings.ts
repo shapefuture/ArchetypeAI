@@ -667,7 +667,7 @@ export const STRINGS = {
         },
         'caregiver|numb': {
           t: ['The Lighthouse Effect', 'Эффект маяка'],
-          n: ['Light for everyone else, fog for itself. The Caregiver refills others while the Numb mutes its own gauge. Wells need gauges.', 'Свет всем остальным, туман — себе. Заботник наполняет других, пока Онемение глушит его собственный датчик. Колодцам нужны датчики.'],
+          n: ['Light for everyone else, fog for itself. The Caregiver refills others while the Numb mutes its own gauge. Wells need gauges.', 'Свет всем остальным, туман — себе. Заботливый наполняет других, пока Онемение глушит его собственный датчик. Колодцам нужны датчики.'],
         },
         'inner_critic|warrior': {
           t: ['The Drill Sergeant', 'Сержант-инструктор'],
@@ -675,11 +675,11 @@ export const STRINGS = {
         },
         'caregiver|taskmaster': {
           t: ['Compassion Logistics', 'Логистика сострадания'],
-          n: ['The Taskmaster industrializes the Caregiver’s warmth: meals planned, crises calendared. Watch the tank — this duo volunteers for everything.', 'Деятель превращает тепло Заботника в производство: еда спланирована, кризисы в календаре. Следите за баком — эта пара вызывается добровольцами на всё.'],
+          n: ['The Taskmaster industrializes the Caregiver’s warmth: meals planned, crises calendared. Watch the tank — this duo volunteers for everything.', 'Деятель превращает тепло Заботливого в производство: еда спланирована, кризисы в календаре. Следите за баком — эта пара вызывается добровольцами на всё.'],
         },
         'ashamed|bypasser': {
           t: ['The Quick Paint Job', 'Косметический ремонт'],
-          n: ['The Bypasser paints over what the Ashamed One is hiding — both convinced the inspection is coming. One uncovered corner, shown to one safe person, breaks the loop.', 'Обходчик закрашивает то, что прячет Стыдящийся, — оба уверены: скоро проверка. Один открытый угол, показанный одному безопасному человеку, разрывает петлю.'],
+          n: ['The Bypasser paints over what the Ashamed One is hiding — both convinced the inspection is coming. One uncovered corner, shown to one safe person, breaks the loop.', 'Вечный оптимист закрашивает то, что прячет Стыдящийся, — оба уверены: скоро проверка. Один открытый угол, показанный одному безопасному человеку, разрывает петлю.'],
         },
         'controller|rebel': {
           t: ['Catalyst Collision', 'Столкновение катализаторов'],
@@ -759,7 +759,7 @@ export const STRINGS = {
     selfInfo: {
       title: ['What this map is', 'Что это за карта'],
       p1: ['This is a map of your inner sky. At the center is you: the calm, clear self from which everything is noticed. In IFS this is called the Self.', 'Это карта вашего внутреннего неба. В центре — вы: спокойное, ясное «я», из которого всё замечается. В методе IFS это называют Самостью или Сэлф.'],
-      p2: ['Each star is one of the ways you live: the Taskmaster, the Critic, the Caregiver… Each has its own orbit — a familiar path you are led along in familiar situations.', 'Каждая звезда — один из способов, которыми вы живёте: Деятель, Критик, Заботник… У каждой — своя орбита: привычный путь, по которому вас ведёт в знакомых ситуациях.'],
+      p2: ['Each star is one of the ways you live: the Taskmaster, the Critic, the Caregiver… Each has its own orbit — a familiar path you are led along in familiar situations.', 'Каждая звезда — один из способов, которыми вы живёте: Деятель, Критик, Заботливый… У каждой — своя орбита: привычный путь, по которому вас ведёт в знакомых ситуациях.'],
       p3: ['The rings are four families: Managers watch over order and safety; Firefighters arrive when the situation is critical and the managers cannot cope; Exiles carry old pain; Resources are inner strengths and support.', 'Кольца — четыре семьи: Менеджеры следят за порядком и безопасностью; Пожарные приходят, когда ситуация критическая и менеджеры не справляются; Изгнанники несут старую боль; Ресурсы — внутренние силы и поддержка.'],
       close: ['Close', 'Закрыть'],
     },
@@ -2106,7 +2106,7 @@ export const EXERCISE_COPY: Record<string, { en: ExerciseText; ru: ExerciseText 
     },
     ru: {
       title: "Тренировка заботы: сначала о себе",
-      desc: "Ресурс Заботника, направленный только наружу, истощает; направленный сначала внутрь — наполняет.",
+      desc: "Ресурс Заботливого, направленный только наружу, истощает; направленный сначала внутрь — наполняет.",
       steps: ["Выберите одну базовую нужду, проигнорированную сегодня (еда, отдых, тепло).","Удовлетворите её сами, намеренно, в течение часа.","Скажите внутри: «Вот как звучит забота, когда я в неё включён(а)».","Заметьте одно место, где тело смягчилось."],
     },
   },
@@ -2755,7 +2755,7 @@ export const CONSTELLATION_RU_SUBTYPE: Record<string, string> = {
   "hermit:lighthouse": "Маяк",
   "hermit:veiled-one": "Потаённый",
   "hermit:deep-cave": "Глубокая пещера",
-  "bypasser:bypasser": "Обходчик",
+  "bypasser:bypasser": "Вечный оптимист",
   "bypasser:gilded-mask": "Позолоченная маска",
   "bypasser:blissful-helper": "Блаженный помощник",
   "bypasser:abstractor": "Абстракционист",
@@ -2789,7 +2789,7 @@ export const CONSTELLATION_PART_NAME_RU: Record<string, string> = {
   "controller": "Контролёр",
   "analyst": "Аналитик",
   "hermit": "Отшельник",
-  "bypasser": "Обходчик",
+  "bypasser": "Вечный оптимист",
   "numb": "Онемение",
   "rebel": "Бунтарь",
   "charmer": "Обаяшка",
@@ -2799,14 +2799,14 @@ export const CONSTELLATION_PART_NAME_RU: Record<string, string> = {
   "unseen": "Незамеченный",
   "sage": "Мудрец",
   "warrior": "Воин",
-  "caregiver": "Заботник",
+  "caregiver": "Заботливый",
   "explorer": "Исследователь"
 };
 
 export const CONSTELLATION_RESOURCE_NAME_RU: Record<string, string> = {
   "sage": "Мудрец",
   "warrior": "Воин",
-  "caregiver": "Заботник",
+  "caregiver": "Заботливый",
   "explorer": "Исследователь"
 };
 

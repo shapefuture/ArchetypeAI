@@ -60,8 +60,8 @@ export const MEMBER_COPY: Record<MemberId, { name: Bi; card: Bi }> = {
   taskmaster: { name: { en: 'The Taskmaster', ru: 'Деятель' }, card: { en: 'Keeps you busy and productive, so that you feel worth something. Pushes ahead and rarely rests.', ru: 'Держит вас в делах и продуктивности, чтобы вы чувствовали свою ценность. Толкает вперёд и редко даёт отдых.' } },
   perfectionist: { name: { en: 'The Perfectionist', ru: 'Перфекционист' }, card: { en: 'Demands flawless work, so that criticism has nothing to hold. Will not let anything finish until it is perfect.', ru: 'Требует безупречности, чтобы критике было не к чему придраться. Не даёт ничему завершиться, пока оно не станет идеальным.' } },
   controller: { name: { en: 'The Controller', ru: 'Контролёр' }, card: { en: 'Keeps situations and people in order, so that nothing can surprise you. Tightens when things drift.', ru: 'Держит ситуации и людей в порядке, чтобы ничто не застало врасплох. Сжимается, когда что-то выходит из-под контроля.' } },
-  worrier: { name: { en: 'The Worrier', ru: 'Тревожащийся' }, card: { en: 'Scans the future for what could go wrong and keeps you on guard. Replays scenarios so that nothing is missed.', ru: 'Просматривает будущее в поисках того, что может пойти не так, и держит в напряжении. Прокручивает сценарии, чтобы ничего не упустить.' } },
-  scanner: { name: { en: 'The Scanner', ru: 'Сканер' }, card: { en: 'Watches people\'s moods and motives for any sign of danger. Reads the room before you can speak.', ru: 'Следит за настроением и намерениями людей и ищет признаки опасности. Читает обстановку раньше, чем вы успеваете заговорить.' } },
+  worrier: { name: { en: 'The Worrier', ru: 'Тревожный' }, card: { en: 'Scans the future for what could go wrong and keeps you on guard. Replays scenarios so that nothing is missed.', ru: 'Просматривает будущее в поисках того, что может пойти не так, и держит в напряжении. Прокручивает сценарии, чтобы ничего не упустить.' } },
+  scanner: { name: { en: 'The Scanner', ru: 'Дозорный' }, card: { en: 'Watches people\'s moods and motives for any sign of danger. Reads the room before you can speak.', ru: 'Следит за настроением и намерениями людей и ищет признаки опасности. Читает обстановку раньше, чем вы успеваете заговорить.' } },
   inner_critic: { name: { en: 'The Inner Critic', ru: 'Внутренний критик' }, card: { en: 'Judges you before anyone else can, so that the judgement feels like your own. Points out every flaw, sharply.', ru: 'Судит вас раньше других, чтобы суд хотя бы был под вашим контролем. Резко указывает на каждый недочёт.' } },
   rebel: { name: { en: 'The Rebel', ru: 'Бунтарь' }, card: { en: 'Pushes back the moment you feel pressed or controlled, so that you do not disappear. Acts on anger that is already there.', ru: 'Сопротивляется, как только вы чувствуете давление или контроль, чтобы не исчезнуть. Действует на уже накопившемся гневе.' } },
   superior: { name: { en: 'The Superior One', ru: 'Превосходящий' }, card: { en: 'Keeps you above the situation by seeing yourself as wiser or more aware than others. Looks down so that you do not have to feel small.', ru: 'Держит вас над ситуацией, видя себя мудрее или осознаннее других. Смотрит сверху, чтобы не чувствовать себя маленьким.' } },
@@ -80,7 +80,7 @@ export const MEMBER_COPY: Record<MemberId, { name: Bi; card: Bi }> = {
   numb: { name: { en: 'The Numb One', ru: 'Онемение' }, card: { en: 'Switches feeling off when pain surfaces, so that the fire goes out fast. Dulls everything, including joy.', ru: 'Выключает чувства, когда поднимается боль, чтобы огонь погас быстро. Приглушает всё, включая радость.' } },
   soother: { name: { en: 'The Soother', ru: 'Успокоитель' }, card: { en: 'Reaches for any comfort that settles a flare-up. Quick relief that asks for more.', ru: 'Тянется к любому утешению, которое успокаивает вспышку. Быстрое облегчение, которое просит ещё.' } },
   thrill_seeker: { name: { en: 'The Thrill-seeker', ru: 'Искатель острых ощущений' }, card: { en: 'Chases intensity, risk or novelty when things feel flat or painful. Makes you feel alive for a moment.', ru: 'Ищет остроту, риск или новизну, когда всё кажется пресным или болезненным. Ненадолго делает живым.' } },
-  bypasser: { name: { en: 'The Bypasser', ru: 'Обходчик' }, card: { en: 'Moves past the hard feeling with an explanation that it is for the best, or meant to be. Skips grief to keep spirits up.', ru: 'Проходит мимо тяжёлого чувства, объясняя, что так лучше или так должно было быть. Пропускает горе, чтобы сохранить настрой.' } },
+  bypasser: { name: { en: 'The Bypasser', ru: 'Вечный оптимист' }, card: { en: 'Moves past the hard feeling with an explanation that it is for the best, or meant to be. Skips grief to keep spirits up.', ru: 'Проходит мимо тяжёлого чувства, объясняя, что так лучше или так должно было быть. Пропускает горе, чтобы сохранить настрой.' } },
   rationaliser: { name: { en: 'The Rationaliser', ru: 'Рационализатор' }, card: { en: 'Builds a good reason for what happened, so that it hurts less. Explains until the feeling has gone.', ru: 'Находит хорошую причину случившемуся, чтобы больно было меньше. Объясняет, пока чувство не уйдёт.' } },
   minimiser: { name: { en: 'The Minimiser', ru: 'Минимизатор' }, card: { en: 'Shrinks the event so that its weight does not land. Says it was not a big deal.', ru: 'Уменьшает случившееся, чтобы его вес не давил. Говорит, что это не так уж и важно.' } },
   funster: { name: { en: 'The Funster', ru: 'Шутник' }, card: { en: 'Turns the moment into a joke before the feeling can land. Keeps the room light, including you.', ru: 'Превращает момент в шутку, прежде чем чувство до вас дойдёт. Держит атмосферу лёгкой, в том числе и для вас.' } },
@@ -228,7 +228,7 @@ export const EXILE_COPY: Record<ExileId, { name: Bi; feeling: Bi; belief: Bi }> 
   unseen: { name: { en: 'The Unseen One', ru: 'Незамеченный' }, feeling: { en: 'emptiness, longing', ru: 'пустота, тоска' }, belief: { en: 'My needs do not matter.', ru: 'Мои потребности не важны.' } },
   ashamed: { name: { en: 'The Ashamed One', ru: 'Стыдящийся' }, feeling: { en: 'shame or guilt', ru: 'стыд или вина' }, belief: { en: 'Something in me is not right.', ru: 'Во мне что-то не так.' } },
   powerless: { name: { en: 'The Powerless One', ru: 'Бессильный' }, feeling: { en: 'helplessness, feeling trapped', ru: 'беспомощность, ощущение западни' }, belief: { en: 'I cannot, or I get swallowed.', ru: 'Я не могу, или меня поглощают обстоятельства.' } },
-  stifled: { name: { en: 'The Stifled One', ru: 'Придавленный' }, feeling: { en: 'deadness, flatness', ru: 'оцепенение, пустота внутри' }, belief: { en: 'My joy, anger or desire is too much.', ru: 'Моя радость, злость или желание — это слишком много.' } },
+  stifled: { name: { en: 'The Stifled One', ru: 'Подавленный' }, feeling: { en: 'deadness, flatness', ru: 'оцепенение, пустота внутри' }, belief: { en: 'My joy, anger or desire is too much.', ru: 'Моя радость, злость или желание — это слишком много.' } },
 };
 
 export const NEED_COPY: Record<NeedId, Bi> = {
@@ -294,8 +294,8 @@ export const CAPACITY_COPY: Record<CapacityId, { name: Bi; line: Bi }> = {
   maker: { name: { en: 'Maker', ru: 'Созидатель' }, line: { en: 'Effort that comes from interest.', ru: 'Усилие, которое идёт от интереса.' } },
   steward: { name: { en: 'Steward', ru: 'Попечитель' }, line: { en: 'Foresight without gripping.', ru: 'Предусмотрительность без хватки.' } },
   warrior: { name: { en: 'Warrior', ru: 'Воин' }, line: { en: 'Clear boundaries and honest action.', ru: 'Ясные границы и честное действие.' } },
-  caregiver: { name: { en: 'Caregiver', ru: 'Заботник' }, line: { en: 'Care that includes you.', ru: 'Забота, которая включает и вас самих.' } },
-  reacher: { name: { en: 'Reacher', ru: 'Тянущийся' }, line: { en: 'Asking openly for what you need.', ru: 'Открыто просит о том, что нужно.' } },
+  caregiver: { name: { en: 'Caregiver', ru: 'Заботливый' }, line: { en: 'Care that includes you.', ru: 'Забота, которая включает и вас самих.' } },
+  reacher: { name: { en: 'Reacher', ru: 'Просящий о помощи' }, line: { en: 'Asking openly for what you need.', ru: 'Открыто просит о том, что нужно.' } },
   sage: { name: { en: 'Sage', ru: 'Мудрец' }, line: { en: 'Reflective distance that sees clearly.', ru: 'Рефлексивная дистанция, которая видит ясно.' } },
   player: { name: { en: 'Player', ru: 'Исследователь' }, line: { en: 'Curiosity, play and pleasure.', ru: 'Любопытство, игра и удовольствие.' } },
   meaningMaker: { name: { en: 'Meaning-maker', ru: 'Создатель смысла' }, line: { en: 'Real perspective, real humour and real faith.', ru: 'Настоящая перспектива, настоящий юмор и настоящая вера.' } },
@@ -346,13 +346,13 @@ export const ACCESS_COPY: Record<'easy' | 'effort' | 'none', Bi> = {
 };
 
 export const FAMILY_COPY: Record<FamilyId, Bi> = {
-  overPerform: { en: 'Over-perform', ru: 'Гиперсделанность' },
+  overPerform: { en: 'Over-perform', ru: 'Гонка за результатом' },
   overControl: { en: 'Over-control', ru: 'Гиперконтроль' },
   attack: { en: 'Attack', ru: 'Атака' },
-  appease: { en: 'Appease', ru: 'Умиротворение' },
-  pursue: { en: 'Pursue', ru: 'Погоня за близостью' },
-  withdraw: { en: 'Withdraw', ru: 'Уход' },
-  numbSoothe: { en: 'Numb or soothe', ru: 'Онемение или успокоение' },
+  appease: { en: 'Appease', ru: 'Угождение' },
+  pursue: { en: 'Pursue', ru: 'Борьба за близость' },
+  withdraw: { en: 'Withdraw', ru: 'Отстранение' },
+  numbSoothe: { en: 'Numb or soothe', ru: 'Заглушение чувств' },
   reframe: { en: 'Reframe', ru: 'Переосмысление' },
 };
 
@@ -372,8 +372,9 @@ export const CENTRE_QUALITY_COPY: Record<SelfQuality, Bi> = {
 export const UI_COPY = {
   title: { en: 'Parts map 2.0', ru: 'Карта частей 2.0' },
   kicker: { en: 'About nine minutes · reflective, not a diagnosis', ru: 'Около девяти минут · рефлексия, а не диагноз' },
+  leave: { en: 'Close. Your answers are saved.', ru: 'Закрыть. Ваши ответы сохранены.' },
   notDiagnosis: { en: 'This is a reflective lens. It shows patterns to explore, not facts about you, and it does not diagnose anything.', ru: 'Это рефлексивная карта. Она показывает паттерны для исследования, а не факты о вас, и ничего не диагностирует.' },
-  stageNames: { en: ['Ground', 'Scenes', 'Narrow', 'Confirm', 'Beneath', 'Toward', 'Place'], ru: ['Опора', 'Сцены', 'Сужение', 'Проверка', 'Под поверхностью', 'Отношение', 'Размещение'] },
+  stageNames: { en: ['Ground', 'Scenes', 'Narrow', 'Confirm', 'Beneath', 'Toward', 'Place'], ru: ['Опора', 'Сцены', 'Уточнение', 'Проверка', 'Под поверхностью', 'Отношение', 'Размещение'] },
   steadyQ: { en: 'How steady do you feel right now?', ru: 'Насколько вы сейчас устойчивы?' },
   steadyLabels: { en: ['Very unsettled', 'Unsettled', 'Mixed', 'Steady', 'Very steady'], ru: ['Очень неустойчиво', 'Неустойчиво', 'Смешанно', 'Устойчиво', 'Очень устойчиво'] },
   lighterOffer: { en: 'Go lighter: skip the exile questions', ru: 'Пройти легче: без вопросов об изгнанниках' },

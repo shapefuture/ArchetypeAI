@@ -16,7 +16,7 @@ const overshoot = (t: number) => 1 + 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) 
 export const PALETTE = { paper: '#FFFFFF', shade: '#CDBFFB', ink: '#1A1A1A', yolk: '#FBE047', coral: '#F7826E' };
 
 export interface Box { x: number; y: number; w: number; h: number }
-export type Reaction = 'pin' | 'arrive' | 'saved' | 'meet' | 'gather';
+export type Reaction = 'pin' | 'arrive' | 'saved' | 'meet' | 'gather' | 'gone' | 'step' | 'dive';
 type Mode = 'gentle' | 'lively';
 type Context = CanvasRenderingContext2D;
 /** Draws one effect: `k` runs 0 to 1 over its life, `t` is seconds since it started. */
@@ -201,6 +201,31 @@ function burst(x: number, y: number, o: { r?: number; spikes?: number; life?: nu
   }, delay);
 }
 
+/** Tapered lines closing in on a clear middle, redrawn a few times a second as if by hand. */
+function focusLines(x: number, y: number, o: { inner: number; outer: number; n?: number; life?: number }): void {
+  const { inner, outer, n = 40, life = 0.5 } = o;
+  const draw = () => Array.from({ length: n }, (_, i) => ({ a: (i / n) * TAU + between(-0.05, 0.05), from: inner * between(0.9, 1.35), half: between(0.008, 0.024), soft: Math.random() < 0.4 }));
+  let spokes = draw();
+  let drawn = 0;
+  add(life, (g, k, t) => {
+    if (Math.floor(t * 12) !== drawn) { drawn = Math.floor(t * 12); spokes = draw(); }
+    const enter = easeOut(clamp(k / 0.3));
+    const leave = easeIn(clamp((k - 0.4) / 0.6));
+    for (const spoke of spokes) {
+      const start = outer + (spoke.from - outer) * enter * (1 - leave);
+      if (outer - start < 6) continue;
+      const half = spoke.half * (1 - leave * 0.7);
+      g.beginPath();
+      g.moveTo(x + Math.cos(spoke.a) * start, y + Math.sin(spoke.a) * start);
+      g.lineTo(x + Math.cos(spoke.a - half) * outer, y + Math.sin(spoke.a - half) * outer);
+      g.lineTo(x + Math.cos(spoke.a + half) * outer, y + Math.sin(spoke.a + half) * outer);
+      g.closePath();
+      g.fillStyle = spoke.soft ? PALETTE.shade : PALETTE.yolk;
+      g.fill();
+    }
+  });
+}
+
 /** One reaction is one or two effects when gentle; lively adds the impact and the follow-through. */
 export function perform(reaction: Reaction, box: Box, mode: Mode): void {
   const cx = box.x + box.w / 2;
@@ -228,6 +253,18 @@ export function perform(reaction: Reaction, box: Box, mode: Mode): void {
       if (lively) burst(cx, cy, { r: Math.min(64, box.h) });
       ring(cx, cy, { rx: Math.min(box.w * 0.5, 150), ry: Math.max(26, box.h * 0.42), delay: lively ? 0.06 : 0 });
       if (lively) ticks(cx, cy, { n: 8, r: Math.min(box.w * 0.3, 96), len: 16, fan: TAU / 8, delay: 0.1 });
+      return;
+    case 'gone': // something was removed: a puff where it was
+      puff(cx, cy, { size: lively ? 15 : 11, vy: -12 });
+      if (lively) for (const side of [-1, 1]) puff(cx + side * 20, cy + 5, { size: 8, vx: side * 18, vy: -6, delay: 0.05 });
+      return;
+    case 'step': // a stage was finished: a glint at the end of the bar
+      glint(cx, cy, { r: lively ? 15 : 11, life: 0.7 });
+      if (lively) ticks(cx, cy, { n: 5, r: 12, len: 10, fan: 0.6, delay: 0.08 });
+      return;
+    case 'dive': // into the map: the view rushes towards the middle
+      ring(cx, cy, { rx: box.w * 0.6, ry: box.w * 0.6, w: 7, life: 0.55 });
+      if (lively) focusLines(window.innerWidth / 2, window.innerHeight / 2, { inner: Math.min(window.innerWidth, window.innerHeight) * 0.3, outer: Math.hypot(window.innerWidth, window.innerHeight) / 2 });
       return;
     case 'gather': // the whole group is together
       for (const [fx, fy, delay] of [[0.1, 0.26, 0.5], [0.9, 0.16, 0.66], [0.5, 0.02, 0.82]]) {

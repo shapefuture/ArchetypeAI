@@ -1606,7 +1606,8 @@ export function Journal() {
     try { import('./pal/sfx.ts').then((m) => m.sfx.pop()).catch(() => {}); } catch { /* */ }
     toast('✓ ' + t('savedLocally'));
   };
-  const del = (id) => persist(readJournal().filter((x) => x.id !== id));
+  const del = (id, event) => { react(event.currentTarget, 'gone'); persist(readJournal().filter((x) => x.id !== id)); };
+  const opened = useRef(Date.now()); // entries written since then arrive with a spring
 
   return (
     <div className="overlay">
@@ -1663,7 +1664,7 @@ export function Journal() {
         <div className="kicker mt24">{t('journalT')} · {entries.length}</div>
         {entries.length === 0 && <p className="sub mt8">{t('jEmpty')}</p>}
         {entries.map((e) => (
-          <div key={e.id} className="card flat mt10" style={{ padding: 13 }}>
+          <div key={e.id} className={`card flat mt10 ${e.id > opened.current ? 'entry-new' : ''}`} style={{ padding: 13 }}>
             <div className="row" style={{ alignItems: 'flex-start' }}>
               <div className="grow">
                 <div className="kicker" style={{ color: 'var(--accent-text)', fontSize: 10 }}>
@@ -1675,7 +1676,7 @@ export function Journal() {
                 {e.note && <div className="faint" style={{ fontSize: 12.5, fontWeight: 700, marginTop: 2 }}>✎ {e.note}</div>}
               </div>
               <button className="ibtn" style={{ width: 32, height: 32, fontSize: 14 }} aria-label={t('delete')}
-                onClick={() => del(e.id)}>🗑</button>
+                onClick={(event) => del(e.id, event)}>🗑</button>
             </div>
           </div>
         ))}

@@ -7,15 +7,14 @@
 /* A drawer inside the map screen keeps the map in view behind it. */
 .overlay:has(> .sheet) { background: var(--scrim); }
 .overlay > .sheet { padding: 0 20px 28px; overflow-y: auto; }
-.uni-screen { position: absolute; inset: 0 0 0 var(--rail); pointer-events: none; padding-top: 42px; }
+.uni-screen { position: absolute; inset: 0 0 0 var(--rail); pointer-events: none; padding-top: var(--safe-top); }
 .app-main > .uni-screen { width: auto; }
-.uni-results { position: absolute; left: 16px; right: 16px; top: 94px; z-index: 55; max-height: 230px; overflow-y: auto; pointer-events: auto; }
-.uni-story { position: absolute; left: 16px; right: 16px; top: 112px; z-index: 32; max-height: calc(100% - 225px); overflow-y: auto; pointer-events: auto; }
-.uni-compare { position: absolute; left: 16px; right: 16px; top: 118px; z-index: 45; pointer-events: auto; animation: screen-in .3s; }
-.iv-panel-host { left: 16px; right: 16px; top: 112px; bottom: 96px; z-index: 44; }
+.uni-results { position: absolute; left: 16px; right: 16px; top: calc(66px + var(--safe-top)); z-index: 55; max-height: 230px; overflow-y: auto; pointer-events: auto; }
+.uni-story { position: absolute; left: 16px; right: 16px; top: calc(112px + var(--safe-top)); z-index: 32; max-height: calc(100% - 235px); overflow-y: auto; pointer-events: auto; }
+.uni-compare { position: absolute; left: 16px; right: 16px; top: calc(116px + var(--safe-top)); z-index: 45; pointer-events: auto; animation: screen-in .3s; }
+.iv-panel-host { left: 16px; right: 16px; top: calc(112px + var(--safe-top)); bottom: 96px; z-index: 44; }
 
 @media (min-width: 521px) {
-  .statusbar { display: none; }
   .scroll { padding: 28px max(28px, calc((100% - var(--col)) / 2)) calc(var(--dock-h) + 26px); }
   .scroll.no-dock { --col: 600px; padding-bottom: 40px; }
   .dock { padding-inline: max(8px, calc((100% - 560px) / 2)); }

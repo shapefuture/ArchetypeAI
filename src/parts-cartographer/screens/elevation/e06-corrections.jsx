@@ -92,7 +92,7 @@ export function CorrectionsPanel() {
         <span>{copy.kicker}</span>
         <textarea className="drop mt6" rows={2} value={text} onChange={(e) => setText(e.target.value)} />
       </label>
-      <div className="row mt6" style={{ gap: 8 }} role="group" aria-label={copy.kicker}>
+      <div className="row wrap mt6" style={{ gap: 8 }} role="group" aria-label={copy.kicker}>
         <button className={`chip ${kind === 'user-authorship' ? 'on' : ''}`} aria-pressed={kind === 'user-authorship'} onClick={() => setKind('user-authorship')}>{copy.addNote}</button>
         <button className={`chip ${kind === 'hypothesis' ? 'on' : ''}`} aria-pressed={kind === 'hypothesis'} onClick={() => setKind('hypothesis')}>{copy.addReading}</button>
         <button className="btn small primary grow" disabled={!text.trim()} onClick={add}>{copy.add}</button>

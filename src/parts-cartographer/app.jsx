@@ -1,8 +1,9 @@
 import React, { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { StatusBar } from './ui/ui.jsx';
+import { flushSync } from 'react-dom';
 import { ModalLayer } from './ui/modal-layer.jsx';
 import { SideNav } from './ui/side-nav.jsx';
 import { useDesktop } from './ui/use-desktop.ts';
+import { revealFromFocus } from './services/react-fx.ts';
 import { store, KEYS } from './core/local-store';
 import { REMINDERS_KEY, readReminderSettings, reminderDecision } from './core/reminder-policy.ts';
 import { auth } from './core/auth.service.ts';
@@ -168,7 +169,11 @@ export default function App() {
     document.documentElement.lang = lang;
     document.title = lang === 'ru' ? 'Innerverse · карта ваших частей' : 'Innerverse · your inner system';
   }, [lang]);
-  useEffect(() => { document.documentElement.setAttribute('data-theme', theme); }, [theme]);
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    // The browser's own bars take the page's colour.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#12132B' : '#FAF9F5');
+  }, [theme]);
   // Restore is an explicit local action. Refresh mounted state immediately;
   // it must not require a reload or trigger a cloud upload.
   useEffect(() => {
@@ -404,7 +409,7 @@ export default function App() {
   /* ── context value ── */
   const ctx = useMemo(() => ({
     lang, setLang: (l) => { setLang(l); store.save('ifs.lang', l); },
-    theme, setTheme: (v) => { setTheme(v); store.save('ifs.theme', v); },
+    theme, setTheme: (v) => { store.save('ifs.theme', v); revealFromFocus(() => flushSync(() => setTheme(v))); },
     sensory, sensoryStored, applySensoryPreset, updateSensory,
     t, state, go, dockTab, setDockTab,
     user, setUser, premium, setPremiumOn: (v) => { setPremium(v); },
@@ -548,7 +553,6 @@ export default function App() {
       <div className="stage">
         <div className={`phone grain ${showMenu ? 'with-rail' : ''}`} data-screen={state} data-theme={theme} data-motion={sensory.motion}
           data-texture={sensory.texture ? 'rich' : 'quiet'} data-density={sensory.density}>
-          <StatusBar />
           {showMenu && <SideNav inert={Boolean(sheet) || (overlayKind !== null && !pageBesideMenu)} onMapHover={prefetchUni} />}
 
           {/* three.js canvas — OUTSIDE the switch */}

@@ -56,3 +56,9 @@ export function Gathering({ parts, innerRef }) {
     </div>
   );
 }
+
+const STARS = [[8, 58, 11], [31, 88, 8], [63, 52, 9], [91, 68, 12], [79, 94, 8], [46, 60, 7]];
+/** A few stars over the night illustration that glint one after another. */
+export function Twinkles() {
+  return <span className="twinkles" aria-hidden="true">{STARS.map(([left, top, size], i) => <svg key={left} viewBox="-6 -6 12 12" width={size} height={size} style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${i * -1.1}s` }}><path d="M0-6C.8-1.2 1.2-.8 6 0 1.2.8.8 1.2 0 6-.8 1.2-1.2.8-6 0-1.2-.8-.8-1.2 0-6Z" fill="#FBE047" /></svg>)}</span>;
+}

@@ -133,3 +133,38 @@ canvas.fx-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointe
 .studio-foot { position: sticky; bottom: -34px; margin: 16px -20px -34px; padding: 12px 20px 26px; gap: 10px; background: var(--bg); border-top: 1px solid var(--line); z-index: 3; }
 
 .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ---------- small moments ---------- */
+.twinkles { position: absolute; inset: 0; pointer-events: none; }
+.twinkles svg { position: absolute; animation: twinkle 6.6s ease-in-out infinite; }
+@keyframes twinkle { 0%, 72%, 100% { transform: scale(.25) rotate(0); opacity: 0; } 84% { transform: scale(1) rotate(24deg); opacity: 1; } }
+[data-ambience='paused'] .twinkles svg { animation-play-state: paused; }
+.slide-guest { position: relative; width: 210px; transform-origin: 50% 92%; animation: land var(--spring); }
+.part-grid > .part-card { animation: card-in .42s cubic-bezier(.16, 1, .3, 1) backwards; }
+.part-grid > .part-card:nth-child(n + 2) { animation-delay: 35ms; } .part-grid > .part-card:nth-child(n + 3) { animation-delay: 70ms; }
+.part-grid > .part-card:nth-child(n + 4) { animation-delay: 105ms; } .part-grid > .part-card:nth-child(n + 5) { animation-delay: 140ms; }
+.part-grid > .part-card:nth-child(n + 7) { animation-delay: 175ms; }
+@keyframes card-in { from { opacity: 0; transform: translateY(22px) scale(.97); } }
+.entry-new { animation: entry-in var(--spring); transform-origin: 50% 0; }
+@keyframes entry-in { from { transform: translateY(-18px) scale(1.03, .72); opacity: 0; } }
+.see-all { min-height: 40px; padding: 0 4px; font-family: var(--font-round); font-size: 14px; font-weight: 600; color: var(--accent-text); }
+.star-btn { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; }
+/* Where am I now: a wave for each answer, from flat to jagged. Only the wave under a pointer or focus moves. */
+.mood { justify-content: flex-start; gap: 16px; padding-inline: 20px; }
+.mood svg { flex: 0 0 64px; overflow: hidden; } .mood path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.mood:is(:hover, :focus-visible, :active) path { animation: wave-run 1.1s linear infinite; }
+@keyframes wave-run { to { transform: translateX(-32px); } }
+.filepick { position: relative; display: flex; align-items: center; gap: 14px; }
+.filepick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.filepick:focus-within .btn { outline: 3px solid var(--focus, #3B9BFF); outline-offset: 3px; }
+.more { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); padding: 0 18px; margin-top: 16px; }
+.more > summary { min-height: 56px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; font-family: var(--font-round); font-weight: 600; font-size: 15px; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::after { content: ''; width: 9px; height: 9px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform var(--spring); }
+.more[open] > summary::after { transform: rotate(-135deg); }
+.more[open] { padding-bottom: 18px; }
+.grammar-table { width: 100%; font-size: 13px; border-collapse: collapse; } .grammar-table :is(th, td) { padding: 8px 4px; border-top: 1px solid var(--line); font-weight: 600; } .grammar-table thead th { border-top: none; font-size: 12px; color: var(--text-dim); } .grammar-table td { text-align: center; }
+/* A new theme opens as a circle from the switch that was pressed (services/react-fx.ts). */
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: reveal .52s cubic-bezier(.3, .7, .2, 1); }
+@keyframes reveal { from { clip-path: circle(0 at var(--reveal-x, 50%) var(--reveal-y, 0)); } to { clip-path: circle(var(--reveal-r, 150vmax) at var(--reveal-x, 50%) var(--reveal-y, 0)); } }

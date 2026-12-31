@@ -38,6 +38,7 @@
   --r-lg: 24px;
   --r-md: 18px;
   --r-sm: 12px;
+  --safe-top: env(safe-area-inset-top, 0px); /* a notch or a status bar drawn over the page */
   --dock-h: 88px;
   --grass: #3EE0B0;
 
@@ -138,7 +139,7 @@ input[type='time'] { color-scheme: inherit; }
 .stage { height: 100%; }
 .phone {
   position: relative; width: 100%; height: 100vh; height: 100dvh;
-  background: var(--bg); overflow: hidden; overflow: clip; /* clip: focus must never scroll the shell itself */
+  background: var(--bg); color: var(--text); overflow: hidden; overflow: clip; /* clip: focus must never scroll the shell itself */
   display: flex; flex-direction: column;
   isolation: isolate;
 }
@@ -151,24 +152,6 @@ input[type='time'] { color-scheme: inherit; }
 }
 .phone[data-texture='quiet'].grain::after { opacity: 0; }
 
-/* ---------- status bar ---------- */
-.phone { color: var(--text); } /* re-resolve theme vars inside data-theme scope */
-.statusbar {
-  position: relative; z-index: 40; pointer-events: none; flex: 0 0 50px;
-  color: var(--text);
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 14px 32px 0; font-size: 15px; font-weight: 900;
-}
-.statusbar .notch {
-  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-  width: 116px; height: 30px; background: #050508; border-radius: 18px;
-}
-[data-theme='light'] .statusbar .notch { background: #16161c; }
-.sb-icons { display: flex; gap: 6px; align-items: center; }
-
-/* A full page over the app keeps the same status bar above it. */
-.phone:has(.overlay:not(.center):not(:has(> .sheet))) .statusbar { z-index: 61; }
-
 /* ---------- screens ---------- */
 .screen {
   position: relative; z-index: 10; flex: 1; min-height: 0;
@@ -178,7 +161,7 @@ input[type='time'] { color-scheme: inherit; }
 @keyframes screen-in { from { opacity: 0; transform: translateY(10px) scale(.99); } to { opacity: 1; transform: none; } }
 .scroll {
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  padding: 8px 20px calc(var(--dock-h) + 26px);
+  padding: calc(14px + var(--safe-top)) 20px calc(var(--dock-h) + 26px);
   scrollbar-width: none;
 }
 .scroll::-webkit-scrollbar { display: none; }
@@ -327,6 +310,8 @@ button.chip:active { transform: scale(1.05, .88); transition: transform var(--pr
 }
 .dock-tab:active .d-ico { transform: scale(1.1, .8); transition: transform var(--press); }
 .dock-tab.on { color: var(--text); }
+.dock-tab.on .d-ico svg, .side-item.on > svg { animation: nav-pop var(--spring); }
+@keyframes nav-pop { from { transform: scale(1.35, .6); } }
 .dock-tab.on .d-ico { background: var(--yolk); border-color: var(--outline); color: #1A1A1A; }
 .dock-fab { color: var(--text); }
 .dock-fab .fab-disc {
@@ -354,7 +339,7 @@ button.chip:active { transform: scale(1.05, .88); transition: transform var(--pr
 }
 @keyframes ov-in { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
 .overlay.center { justify-content: center; padding: 26px; background: var(--scrim); backdrop-filter: blur(6px); }
-.ov-head { display: flex; align-items: center; gap: 12px; padding: 56px 20px 12px; }
+.ov-head { display: flex; align-items: center; gap: 12px; padding: calc(16px + var(--safe-top)) 20px 12px; }
 .ov-title { font-family: var(--font-display); font-size: 21px; font-weight: 800; letter-spacing: -.01em; flex: 1; }
 .ov-x { font-size: 22px; font-weight: 900; color: var(--text-faint); width: 34px; text-align: left; }
 .ov-body { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 20px 24px; scrollbar-width: none; }
@@ -399,6 +384,8 @@ button.chip:active { transform: scale(1.05, .88); transition: transform var(--pr
   display: block; font-family: var(--font-round); font-size: 13px; font-weight: 600;
   color: var(--text-dim); margin: 0 0 7px 4px;
 }
+label.field { display: block; font-family: var(--font-round); font-size: 13.5px; font-weight: 600; line-height: 1.4; color: var(--text-dim); }
+label.field > :is(input, textarea, select) { margin-top: 7px; color: var(--text); font-family: var(--font-body); }
 .field input, .field textarea, .field select {
   width: 100%; background: var(--surface); border: 1.5px solid var(--line-strong);
   border-radius: 18px; padding: 13px 16px; font-size: 16px; font-weight: 500;
@@ -445,6 +432,7 @@ input[type='range']::-moz-range-thumb { width: 20px; height: 20px; border-radius
 .grow { flex: 1; min-width: 0; }
 .center { text-align: center; }
 .wrap { flex-wrap: wrap; }
+.wrap > .btn.grow { flex: 1 0 auto; }
 .muted { color: var(--text-dim); }
 .faint { color: var(--text-faint); }
 .mt4 { margin-top: 4px; } .mt8 { margin-top: 8px; } .mt12 { margin-top: 12px; } .mt16 { margin-top: 16px; } .mt24 { margin-top: 24px; }

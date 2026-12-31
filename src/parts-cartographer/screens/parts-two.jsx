@@ -74,14 +74,26 @@ function Page({ T, step, label, head, foot, children }) {
 }
 
 /** Common frame for every question: stage name, progress, the question and the navigation. */
-function Frame({ T, screens, index, stageNames, children, onBack, onNext, nextLabel, nextDisabled, title, kicker }) {
+function Frame({ T, screens, index, stageNames, lastStage, children, onBack, onNext, nextLabel, nextDisabled, title, kicker }) {
   const stage = stageOf(screens[index]);
   const label = stageNames[Math.min(stage, 6)];
+  const bar = useRef(null);
+  const own = useRef(-1);
+  const last = lastStage ?? own;
+  // A finished stage is marked once, at the end of the bar. The steps rebuild this frame, so the last stage is kept outside it.
+  useEffect(() => {
+    if (stage > last.current && last.current >= 0 && bar.current) {
+      const box = bar.current.getBoundingClientRect();
+      const end = { getBoundingClientRect: () => new DOMRect(box.left + box.width * bar.current.value - 6, box.top - 2, 12, box.height + 4) };
+      react(end, 'step');
+    }
+    last.current = stage;
+  }, [stage, last]);
   return (
     <Page T={T} step={index} label="p2-title"
       head={<>
         <p className="p2-kicker" role="status">{T('stageLabel')} {Math.min(stage, 6) + 1} {T('ofLabel')} 7 · {label}</p>
-        <progress className="p2-progress" max={1} value={progressOf(screens, index)} aria-label={label} />
+        <progress ref={bar} className="p2-progress" max={1} value={progressOf(screens, index)} aria-label={label} />
       </>}
       foot={index > 0 || onNext ? <div className="p2-nav">
         {index > 0 ? <button type="button" className="btn ghost" onClick={onBack}>{T('back')}</button> : <span />}
@@ -587,7 +599,8 @@ export function PartsTwo() {
   const locale = lang === 'ru' ? 'ru' : 'en';
   const T = (key) => UI_COPY[key][locale];
   const tx = (bi) => bi[locale];
-  const frameBase = { T, tx, stageNames: UI_COPY.stageNames[locale] };
+  const lastStage = useRef(-1);
+  const frameBase = { T, tx, lastStage, stageNames: UI_COPY.stageNames[locale] };
 
   // A stored draft takes the resume prompt first. With no draft, a stored result opens the read-only last-result view (B9).
   const [lastResult] = useState(() => readLastResult());

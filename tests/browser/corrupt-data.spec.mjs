@@ -65,6 +65,7 @@ test('a stored part of the wrong shape does not break the home screen', async ({
   });
   await page.goto('/');
   await page.getByRole('button', { name: /Cabinet/ }).first().click();
+  await page.getByText('About saving and this device').click();
   await expect(page.locator('section[aria-labelledby="e17-title"]')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('This screen did not open')).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -87,6 +88,7 @@ test('the Cabinet still opens after a memory is added', async ({ page }) => {
   await page.getByRole('button', { name: 'Add memory' }).click();
   await page.reload();
   await page.getByRole('button', { name: /Cabinet/ }).first().click();
+  await page.getByText('About saving and this device').click();
   await expect(page.locator('section[aria-labelledby="e17-title"]')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('This screen did not open')).toHaveCount(0);
   expect(errors).toEqual([]);

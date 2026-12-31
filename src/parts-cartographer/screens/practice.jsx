@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../app.jsx';
+import { react } from '../services/react-fx.ts';
 import { store } from '../core/local-store';
 import { myAssignments } from '../core/therapist-link.ts';
 import { EXERCISES, EXERCISE_TYPES, chapterUnlocked, ladderRung, redAllowed, suggestExercise } from '../../shared/core/data/exercises';
@@ -133,7 +134,8 @@ export function Practice() {
     store.save(PRACTICE_KEY, next);
   };
 
-  const markDone = (exercise) => {
+  const markDone = (exercise, event) => {
+    react(event.currentTarget, 'saved');
     saveState((latest) => (latest.completed.includes(exercise.id) ? latest : { ...latest, completed: [...latest.completed, exercise.id] }));
     setRehearsalLeft(null);
     if (rehearsalTimer.current) clearInterval(rehearsalTimer.current);
@@ -247,7 +249,7 @@ export function Practice() {
         {stopRule && <p className="card flat mt10" style={{ fontSize: 12, borderColor: 'var(--danger, #d57b7b)' }}><b>{copy.stopRule}:</b> {stopRule}</p>}
         {assignment?.frequency && <p className="faint mt8" style={{ fontSize: 12 }}>🗓 {SOURCE_STRINGS.clinical.freqWords[lang][assignment.frequency] ?? assignment.frequency}</p>}
         {assignment?.note && <p className="faint mt8" style={{ fontSize: 12 }}><b>{t('therapist')}:</b> {assignment.note}</p>}
-        <button className="btn primary block mt12" onClick={() => markDone(exercise)}>{copy.done}</button>
+        <button className="btn primary block mt12" onClick={(event) => markDone(exercise, event)}>{copy.done}</button>
 
         <div className="card flat mt12">
           <div className="kicker">{copy.ladder}</div>

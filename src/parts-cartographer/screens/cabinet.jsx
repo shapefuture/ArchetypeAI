@@ -298,13 +298,16 @@ export function Cabinet() {
         <ValidityPanel />
         <FeltRolesPanel />
         <PocketCardPanel />
-        <GrammarPanel />
         <SessionPrepPanel />
-        <SaveStatusPanel />
-        <DeviceEnvelopePanel />
-        <ExtensionsPanel />
         <SharedSupportPanel />
         <ReminderSettings />
+        <details className="more">
+          <summary>{t('aboutApp')}</summary>
+          <GrammarPanel />
+          <SaveStatusPanel />
+          <DeviceEnvelopePanel />
+          <ExtensionsPanel />
+        </details>
         {adminAccess && <EvaluationRubricPanel />}
         {adminAccess && (
           <button className="card mt16 row" style={{ width: '100%', textAlign: 'left', borderColor: 'var(--outline)' }} onClick={() => setOverlay('admin')}>

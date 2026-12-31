@@ -10,10 +10,11 @@ import { store, KEYS } from '../core/local-store';
 import { exportBackup } from '../core/backup';
 import { auth } from '../core/auth.service.ts';
 import { downloadText } from '../core/file-download';
-import { isExamplePart, isSampleProfile, primaryRoutes, secondaryRoutes } from '../core/assessment-routes.ts';
+import { ROUTE_KEYS, isExamplePart, isSampleProfile, primaryRoutes, reportScreen, secondaryRoutes } from '../core/assessment-routes.ts';
 import { requestFocus } from '../core/focus-request.ts';
 import { energyKnown } from '../core/universe-controls.ts';
-import { OrbitArt, RitualArt, SunMascot } from '../ui/ink-art.jsx';
+import { OrbitArt, RitualArt, SunMascot, Twinkles } from '../ui/ink-art.jsx';
+import { react } from '../services/react-fx.ts';
 import heroArt from '../assets/hero-inner-universe.webp';
 
 /* ═══════════ loading (shown only while local content is not yet ready; no timed wait) ═══════════ */
@@ -87,9 +88,7 @@ export function Onboarding() {
           border: '1.5px solid var(--outline)',
           display: 'grid', placeItems: 'center',
         }}>
-          <div style={{ width: 165, position: 'relative' }} className="animate-idle" key={i}>
-            <Character traits={s.traits} lite />
-          </div>
+          <div className="slide-guest" key={i}><div className="animate-idle"><Character traits={s.traits} lite showShadow={false} /></div></div>
           <div style={{ position: 'absolute', bottom: 14, left: 18, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13, color: '#1A1A1A', background: 'var(--yolk)', padding: '6px 13px', borderRadius: 999, border: '1.5px solid var(--outline)' }}>
             {t(['obK1', 'obK2', 'obK3'][i])}
           </div>
@@ -139,7 +138,7 @@ function BaseTab() {
   const sample = isSampleProfile(profile);
   // Assessment entries live in RouteChooser and support in SupportSection; this grid is everyday tools.
   const actions = [
-    { k: 'report', ico: '📖', label: t('report'), on: () => go(profile ? 'assessment-results' : 'assessment-gate') },
+    { k: 'report', ico: '📖', label: t('report'), on: () => go(reportScreen(Boolean(profile), Boolean(store.load(ROUTE_KEYS.parts2.result, null)))) },
     { k: 'checkin', ico: '🫀', label: t('checkin'), on: () => setOverlay('checkin') },
     { k: 'practice', ico: '🎯', label: t('practice'), on: () => setOverlay('practice') },
     { k: 'synastry', ico: '💞', label: t('synastry'), on: () => setOverlay('synastry') },
@@ -208,6 +207,7 @@ function BaseTab() {
             <button className="btn primary mt12" onClick={() => go('cabinet')}>{t('heroGo')} →</button>
           </div>
           <img src={heroArt} alt="" width="880" height="491" decoding="async" />
+          <Twinkles />
         </section>
       )}
 
@@ -240,7 +240,7 @@ function BaseTab() {
       {/* parts peek */}
       <div className="section-title">
         <span>{t('cabinet')}</span>
-        <button style={{ color: 'var(--accent-text)', fontSize: 13, fontWeight: 900 }} onClick={() => go('cabinet')}>→</button>
+        <button className="see-all" onClick={() => go('cabinet')}>{t('seeAll')} →</button>
       </div>
       <div style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 6 }}>
         {recent.map((p) => {
@@ -360,16 +360,16 @@ function SkyTab() {
         <div>
           <div className="h2 mt8">{t('innerTitle')}</div>
           <p className="sub mt8">{t('search')} · {t('filters')} · {t('archetype')} · {t('compare')}</p>
-          <button className="btn primary block mt16" style={{ minHeight: 54 }} onMouseEnter={() => {}} onClick={openSky}>
+          <button className="btn primary block mt16" style={{ minHeight: 54 }} onClick={(event) => { react(event.currentTarget, 'dive'); openSky(); }}>
             {t('mapGateT')} →
           </button>
-          <button className="btn ghost block mt12" onClick={() => go('universe')}>
+          <button className="btn ghost block mt12" onClick={(event) => { react(event.currentTarget, 'dive'); go('universe'); }}>
             {t('seeUniverse')} (3D)
           </button>
           {!profile && <p className="faint mt12" style={{ fontSize: 12.5, fontWeight: 800 }}>{t('mapGateB')}</p>}
         </div>
       </div>
-      <div className="section-title">{FAMILY_LABELS.manager[lang]} · {FAMILY_LABELS.exile[lang]} · …</div>
+      <div className="section-title">{t('families')}</div>
       <div className="family-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         {['manager', 'firefighter', 'exile', 'resource'].map((f) => (
           <div key={f} className="card flat row" style={{ padding: 14 }}>

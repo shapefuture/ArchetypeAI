@@ -88,3 +88,12 @@ describe('assessment route contract', () => {
     expect(isExamplePart(undefined)).toBe(false);
   });
 });
+
+describe('where Report leads', () => {
+  it('opens what the person has: the scored report first, then their Parts map 2.0, then the explanation', async () => {
+    const { reportScreen } = await import('./assessment-routes');
+    expect(reportScreen(true, true)).toBe('assessment-results');
+    expect(reportScreen(false, true)).toBe('parts-two');
+    expect(reportScreen(false, false)).toBe('assessment-gate');
+  });
+});

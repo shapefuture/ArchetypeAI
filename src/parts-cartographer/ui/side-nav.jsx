@@ -1,6 +1,8 @@
 import React from 'react';
 import { useApp } from '../app.jsx';
 import { SunMascot } from './ink-art.jsx';
+import { store } from '../core/local-store';
+import { ROUTE_KEYS, reportScreen } from '../core/assessment-routes.ts';
 
 /* One line icon per place, drawn on a 24 px grid. */
 const ICONS = {
@@ -40,7 +42,7 @@ export function SideNav({ inert, onMapHover }) {
     { id: 'checkin', label: t('checkin'), on: page === 'checkin', go: open('checkin') },
     { id: 'practice', label: t('practice'), on: page === 'practice', go: open('practice') },
     { id: 'synastry', label: t('synastry'), on: page === 'synastry', go: open('synastry') },
-    { id: 'report', label: t('report'), on: !page && state === 'assessment-results', go: screen(profile ? 'assessment-results' : 'assessment-gate') },
+    { id: 'report', label: t('report'), on: !page && state === 'assessment-results', go: () => screen(reportScreen(Boolean(profile), Boolean(store.load(ROUTE_KEYS.parts2.result, null))))() },
   ];
   const item = ({ id, label, on, go: act, locked }) => (
     <button key={id} className={`side-item ${on ? 'on' : ''}`} aria-current={on ? 'page' : undefined} onClick={act}

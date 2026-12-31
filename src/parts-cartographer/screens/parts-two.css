@@ -1,6 +1,7 @@
 /* Assessment 2.0 screens. Uses the app's tokens; works at phone width with no horizontal scroll. */
 .p2 { display: grid; gap: 16px; max-width: 640px; margin: 0 auto; }
-.p2-head { display: flex; align-items: center; gap: 14px; padding: 6px 20px 12px; }
+.p2-head { display: flex; align-items: center; gap: 14px; padding: calc(12px + var(--safe-top)) 20px 12px; }
+.p2-head + .scroll { padding-top: 10px; }
 .p2-foot { padding: 12px 20px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--bg); }
 .p2-foot > *, .p2-head { width: 100%; max-width: 680px; margin-inline: auto; }
 @media (min-width: 521px) { .p2-head { padding-top: 22px; } }

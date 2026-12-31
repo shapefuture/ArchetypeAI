@@ -122,3 +122,9 @@ export function sampleSavePlan(currentProfile: unknown): 'replace-current' | 'ar
 export function isExamplePart(part: unknown): boolean {
   return isRecord(part) && String(part.id ?? '').startsWith('seed-');
 }
+
+/** Where "Report" leads: the scored report, else the saved Parts map 2.0, else the page that explains how to get one. */
+export function reportScreen(hasProfile: boolean, hasPartsMap: boolean): 'assessment-results' | 'parts-two' | 'assessment-gate' {
+  if (hasProfile) return 'assessment-results';
+  return hasPartsMap ? 'parts-two' : 'assessment-gate';
+}

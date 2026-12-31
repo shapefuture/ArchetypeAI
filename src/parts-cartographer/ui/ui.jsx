@@ -1,23 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
-
-/* ---------- status bar ---------- */
-export function StatusBar() {
-  const [now, setNow] = useState(new Date());
-  useEffect(() => { const t = setInterval(() => setNow(new Date()), 20000); return () => clearInterval(t); }, []);
-  const hh = now.getHours() % 12 || 12;
-  const mm = String(now.getMinutes()).padStart(2, '0');
-  return (
-    <div className="statusbar">
-      <span>{hh}:{mm}</span>
-      <div className="notch" />
-      <span className="sb-icons">
-        <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><rect y="7" width="3" height="5" rx="1" /><rect x="4.5" y="5" width="3" height="7" rx="1" /><rect x="9" y="2.5" width="3" height="9.5" rx="1" /><rect x="13.5" width="3" height="12" rx="1" opacity=".4" /></svg>
-        <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 9.5a1.75 1.75 0 1 0 0 2.5 1.75 1.75 0 0 0 0-2.5Zm0-3.6c-1.7 0-3.24.66-4.4 1.72L2.2 6.2A8.45 8.45 0 0 1 8 3.8c2.2 0 4.2.87 5.8 2.4l-1.4 1.42A6.2 6.2 0 0 0 8 5.9Zm0-3.9C5.13 2 2.54 3.16.6 5.02L0 4.46A11.35 11.35 0 0 1 8-.1c3.06 0 5.87 1.23 7.98 3.22l-.6.62A10.6 10.6 0 0 0 8 2Z" /></svg>
-        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".5" y=".5" width="21" height="11" rx="3.2" stroke="currentColor" opacity=".5" /><rect x="2" y="2" width="15" height="8" rx="2" fill="currentColor" /><path d="M23 4v4a2.2 2.2 0 0 0 0-4Z" fill="currentColor" opacity=".5" /></svg>
-      </span>
-    </div>
-  );
-}
+import React, { useMemo } from 'react';
 
 /* ---------- family crest ---------- */
 export function Crest({ family, size = 34 }) {

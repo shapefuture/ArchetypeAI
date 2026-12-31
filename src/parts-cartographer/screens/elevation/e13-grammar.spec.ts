@@ -32,13 +32,17 @@ afterEach(() => {
 });
 
 describe('E13 grammar panel', () => {
-  it('draws one row per core area, generated from the same registry the rules use', () => {
+  it('answers every action in every core area from the same registry the rules use', () => {
     render();
-    const rows = host!.querySelectorAll('tbody tr');
-    expect(rows).toHaveLength(4);
-    const firstRowCells = Array.from(rows[0].querySelectorAll('td')).map((td) => td.textContent);
-    const expected = ['save', 'undo', 'pause', 'inspect', 'return'].map((primitive) => (predict('assessment', primitive as never).supported ? 'Yes' : 'Not here'));
-    expect(firstRowCells).toEqual(expected);
+    const areas = ['assessment', 'map', 'coach', 'booking'];
+    const actions = ['save', 'undo', 'pause', 'inspect', 'return'];
+    expect(host!.querySelectorAll('thead th')).toHaveLength(areas.length);
+    const rows = Array.from(host!.querySelectorAll('tbody tr'));
+    expect(rows).toHaveLength(actions.length);
+    rows.forEach((row, i) => {
+      const cells = Array.from(row.querySelectorAll('td')).map((td) => td.textContent);
+      expect(cells, actions[i]).toEqual(areas.map((area) => (predict(area as never, actions[i] as never).supported ? 'Yes' : 'No')));
+    });
   });
 
   it('names no clinical claim and keeps the explanation in plain words', () => {

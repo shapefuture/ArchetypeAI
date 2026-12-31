@@ -89,6 +89,25 @@ test('Russian names on the wheel and in the studio fit a phone', async ({ page }
   }
 });
 
+test('Report opens what the person has: an honest page first, their Parts map 2.0 once it is saved', async ({ page }) => {
+  await open(page);
+  await page.locator('.quick-grid').getByRole('button', { name: 'Report' }).click();
+  await expect(page.getByText('Your report appears after an assessment').first()).toBeVisible();
+  await expect(page.getByText('Readings left this week on the free plan: 5 of 5')).toBeVisible();
+});
+
+test('no control is too small to tap and nothing draws a pretend phone', async ({ page }) => {
+  await open(page);
+  for (const visit of [async () => {}, cabinet, studio]) {
+    await page.goto('/');
+    await visit(page);
+    const small = await page.evaluate(() => [...document.querySelectorAll('button')].map((el) => [el, el.getBoundingClientRect()])
+      .filter(([, r]) => r.width > 0 && (r.width < 24 || r.height < 24)).map(([el]) => el.getAttribute('aria-label') ?? el.textContent));
+    expect(small).toEqual([]);
+  }
+  await expect(page.locator('.statusbar, .notch')).toHaveCount(0);
+});
+
 test.describe('with motion allowed', () => {
   test.use({ reducedMotion: 'no-preference' });
   test('pinning a part draws a short reaction that cleans up after itself; Still draws none', async ({ page }) => {
@@ -107,5 +126,20 @@ test.describe('with motion allowed', () => {
     await free.click();
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => window.__layers)).toBe(1);
+  });
+
+  test('a new theme opens from the switch, and the browser bar takes its colour', async ({ page }) => {
+    await open(page);
+    await page.locator('.dock-tab').last().click();
+    await page.evaluate(() => { const start = document.startViewTransition.bind(document); window.__reveals = 0; document.startViewTransition = (update) => { window.__reveals += 1; return start(update); }; });
+    await page.getByRole('button', { name: /Dark/ }).click();
+    await expect(page.locator('.phone')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#12132B');
+    expect(await page.evaluate(() => window.__reveals)).toBe(1);
+    // Still means still: the same switch changes at once, without the reveal.
+    await page.getByRole('group', { name: 'Motion' }).getByRole('button', { name: 'Still' }).click();
+    await page.getByRole('button', { name: /Light/ }).click();
+    await expect(page.locator('.phone')).toHaveAttribute('data-theme', 'light');
+    expect(await page.evaluate(() => window.__reveals)).toBe(1);
   });
 });

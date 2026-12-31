@@ -3,7 +3,7 @@ import type { Reaction } from './sakuga-fx';
 
 /* jsdom has no canvas or Path2D: every drawing call is a stub, so this covers which effects run, when they end and what
    they leave behind. How they look is checked in a browser. */
-const REACTIONS: Reaction[] = ['pin', 'arrive', 'saved', 'meet', 'gather'];
+const REACTIONS: Reaction[] = ['pin', 'arrive', 'saved', 'meet', 'gather', 'gone', 'step', 'dive'];
 const BOX = { x: 100, y: 100, w: 120, h: 48 };
 let frames: FrameRequestCallback[] = [];
 let clock = 0;

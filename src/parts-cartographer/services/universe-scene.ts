@@ -147,6 +147,10 @@ const GUIDE_LABEL_GROW_MAX = 1.6;
  */
 const LAYOUT_REACH = 3.2;
 const LAYOUT_SPACING = 3;
+/** How wide a sewn character is at scale 1, in map units. */
+const CHARACTER_WIDTH = 3.3;
+/** How large a part is drawn: its archetype's size and how prominent it is. */
+const nodeScale = (part: Part): number => (part.archetype?.size ?? 0.8) / 0.8 * (0.6 + (part.archetype?.prominence ?? 40) / 100);
 /** Depth fog, tuned to the framing distance: the near side of the map stays clear, the far side recedes. */
 const FOG_DENSITY = 0.0045;
 /** Slightly oblique, so the direction axis does not point straight at the viewer and its words stay clear of the centre. */
@@ -400,9 +404,14 @@ export function initUniverse(host: HTMLElement, isDark: boolean, initialMotionMo
     const placed = nodes.map((node) => ({
       id: node.part.id,
       position: node.coordinates ? archetypeCoordinatePosition(node.coordinates, axes, isolation) : node.basePosition,
+      width: CHARACTER_WIDTH * nodeScale(node.part),
     }));
     layoutOffsets = overlapOffsets(placed, LAYOUT_REACH, LAYOUT_SPACING);
-    const radius = contentRadius(placed.map((entry) => entry.position as [number, number, number]));
+    // The frame covers where the parts are drawn, so a row that was spread out is not cut off at its ends.
+    const radius = contentRadius(placed.map(({ id, position }) => {
+      const [x, y, z] = layoutOffsets.get(id) ?? [0, 0, 0];
+      return [position[0] + x, position[1] + y, position[2] + z];
+    }));
     const changed = radius !== frameRadius;
     frameRadius = radius;
     if (framed) camera.position.set(...homePosition(camera.aspect, frameRadius));
@@ -537,7 +546,7 @@ export function initUniverse(host: HTMLElement, isDark: boolean, initialMotionMo
       node.group.position.set(...nodePosition(node));
       const affinity = node.coordinates ? coordinateAffinity(node.coordinates, dimensionalExpressions, node.part.family === 'resource', node.part.archetype?.unmeasuredAxes ?? []) : 0.5;
       const selected = node.part.id === selectedId;
-      const scale = (node.part.archetype?.size ?? 0.8) / 0.8 * (0.6 + (node.part.archetype?.prominence ?? 40) / 100) * (selected ? 1.15 : 1);
+      const scale = nodeScale(node.part) * (selected ? 1.15 : 1);
       node.group.scale.setScalar(scale);
       node.group.traverse((object: any) => {
         if (!object.isMesh || object.userData.halo) return;

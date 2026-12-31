@@ -81,13 +81,19 @@ export function isolationUnknown(unmeasuredAxes: readonly string[] | undefined, 
 export interface LayoutPoint {
   id: string;
   position: readonly [number, number, number];
+  /** How wide the part is drawn. Without it the row uses the fixed `spacing`. */
+  width?: number;
 }
+
+/** The clear space kept between two characters standing in a row. */
+const ROW_GAP = 0.35;
 
 /**
  * Display only: parts whose positions lie within `reach` of each other are set out in a short row across the screen,
  * centred on the cluster, in id order, `spacing` apart, so no part hides another. The row runs along the first plotted
  * axis at the cluster's own height and depth: height is never changed (it is the surface–deep reading), and a ring in
- * the horizontal plane left parts one behind another from the viewer's angle. Stored coordinates never change. A part
+ * the horizontal plane left parts one behind another from the viewer's angle. Parts with a known width stand side by side
+ * by that width, and count as overlapping when their drawn shapes would. Stored coordinates never change. A part
  * with no neighbour gets no offset, and the result does not depend on input order.
  */
 export function overlapOffsets(points: readonly LayoutPoint[], reach = 2, spacing = 2): Map<string, [number, number, number]> {
@@ -96,13 +102,25 @@ export function overlapOffsets(points: readonly LayoutPoint[], reach = 2, spacin
   const taken = new Set<string>();
   for (const seed of ordered) {
     if (taken.has(seed.id)) continue;
-    const cluster = ordered.filter((point) => !taken.has(point.id) && distance(point.position, seed.position) < reach);
+    // Everything that touches the seed, then everything that touches those: two neighbouring groups spread out on their
+    // own would run into each other. Without widths only the seed's own neighbours count, as before.
+    const found = new Set([seed]);
+    for (const from of found) {
+      if (from !== seed && from.width === undefined) continue;
+      for (const point of ordered) {
+        if (!taken.has(point.id) && !found.has(point) && distance(point.position, from.position) < Math.max(reach, ((point.width ?? 0) + (from.width ?? 0)) * 0.45)) found.add(point);
+      }
+    }
+    const cluster = ordered.filter((point) => found.has(point));
     cluster.forEach((point) => taken.add(point.id));
     if (cluster.length < 2) continue;
     const centreX = cluster.reduce((sum, point) => sum + point.position[0], 0) / cluster.length;
     const centreZ = cluster.reduce((sum, point) => sum + point.position[2], 0) / cluster.length;
+    const room = cluster.map((point) => (point.width === undefined ? spacing : point.width + ROW_GAP));
+    let edge = centreX - room.reduce((sum, width) => sum + width, 0) / 2;
     cluster.forEach((point, index) => {
-      const targetX = centreX + (index - (cluster.length - 1) / 2) * spacing;
+      const targetX = edge + room[index] / 2;
+      edge += room[index];
       offsets.set(point.id, [targetX - point.position[0], 0, centreZ - point.position[2]]);
     });
   }

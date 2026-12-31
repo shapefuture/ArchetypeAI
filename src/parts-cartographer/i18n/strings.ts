@@ -615,6 +615,7 @@ export const STRINGS = {
   seeAll: s('See all', 'Смотреть все'),
   aboutApp: s('About saving and this device', 'О сохранении и об этом устройстве'),
   chooseFile: s('Choose a file', 'Выбрать файл'),
+  ghostNote: s('Pale parts: you have not placed them yet. That is the last step of Parts map 2.0.', 'Бледные части вы ещё не разместили. Это последний шаг карты частей 2.0.'),
   pinPart: s('Pin', 'Закрепить'),
   viewCards: s('Cards', 'Карточки'),
   viewWheel: s('Wheel', 'Колесо'),

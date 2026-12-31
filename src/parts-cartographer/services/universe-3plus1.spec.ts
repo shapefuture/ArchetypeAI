@@ -151,3 +151,29 @@ describe('display spread of overlapping parts', () => {
     expect(points[1].position).toEqual([0, 0, 0]);
   });
 });
+
+describe('a row of characters with known widths', () => {
+  const at = (id: string, width: number, x = 0) => ({ id, width, position: [x, 1, 2] as const });
+  const row = (points: ReturnType<typeof at>[]) => {
+    const offsets = overlapOffsets(points);
+    return points.map((point) => ({ ...point, x: point.position[0] + (offsets.get(point.id)?.[0] ?? 0) }));
+  };
+
+  it('gives each one its own room, so a wide character does not cover a narrow one', () => {
+    const [a, b, c] = row([at('a', 5), at('b', 2), at('c', 3)]);
+    expect(b.x - a.x).toBeGreaterThan((5 + 2) / 2);
+    expect(c.x - b.x).toBeGreaterThan((2 + 3) / 2);
+    // The row stays centred on the cluster.
+    expect(a.x - 5 / 2 + (c.x + 3 / 2)).toBeCloseTo(0);
+  });
+
+  it('makes one row of a chain in which each part touches only the next', () => {
+    const drawn = row([at('a', 4), at('b', 4, 3), at('c', 4, 6), at('d', 4, 9)]);
+    for (let i = 1; i < drawn.length; i += 1) expect(drawn[i].x - drawn[i - 1].x).toBeGreaterThanOrEqual(4);
+  });
+
+  it('spreads parts whose drawings touch even when their points are far apart, and leaves clear ones alone', () => {
+    expect(overlapOffsets([at('a', 5), at('b', 5, 4)]).size).toBe(2);
+    expect(overlapOffsets([at('a', 2), at('b', 2, 4)]).size).toBe(0);
+  });
+});

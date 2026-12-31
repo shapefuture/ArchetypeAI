@@ -9,6 +9,7 @@
 .overlay > .sheet { padding: 0 20px 28px; overflow-y: auto; }
 .uni-screen { position: absolute; inset: 0 0 0 var(--rail); pointer-events: none; padding-top: var(--safe-top); }
 .app-main > .uni-screen { width: auto; }
+.uni-note { position: absolute; left: 16px; right: 16px; bottom: 132px; z-index: 30; width: fit-content; max-width: 460px; margin-inline: auto; padding: 9px 15px; border-radius: 18px; pointer-events: auto; background: color-mix(in srgb, var(--surface) 90%, transparent); border: 1px solid var(--line); font-size: 13px; font-weight: 600; line-height: 1.4; text-align: center; }
 .uni-results { position: absolute; left: 16px; right: 16px; top: calc(66px + var(--safe-top)); z-index: 55; max-height: 230px; overflow-y: auto; pointer-events: auto; }
 .uni-story { position: absolute; left: 16px; right: 16px; top: calc(112px + var(--safe-top)); z-index: 32; max-height: calc(100% - 235px); overflow-y: auto; pointer-events: auto; }
 .uni-compare { position: absolute; left: 16px; right: 16px; top: calc(116px + var(--safe-top)); z-index: 45; pointer-events: auto; animation: screen-in .3s; }
@@ -135,6 +136,7 @@
 
   /* ---------- 3D map: the part opens beside the map, not over it ---------- */
   .uni-bar { max-width: 620px; }
+  .uni-note { inset: 16px 16px auto auto; max-width: 300px; margin: 0; text-align: left; }
   .phone[data-screen='universe'] .modal-layer > .scrim { background: transparent; }
   .phone[data-screen='universe'] .sheet:not(:has(.studio-stage)):not(:has(.part-grid)) { inset: 16px 16px 16px auto; margin: 0; width: 440px; height: auto; max-height: none; animation-name: side-in; }
   @keyframes side-in { from { transform: translateX(40px); opacity: 0; } }

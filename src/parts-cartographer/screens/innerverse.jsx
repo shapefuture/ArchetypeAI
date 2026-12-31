@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { presentationFor } from '../services/universe-3plus1.ts';
 import { useApp } from '../app.jsx';
 import { Character } from '../pal/Character.tsx';
 import { FAMILY_LABELS, randomTraits, pid, SHAPES, EYES, MOUTHS, HEADS, FACES } from '../pal/traits.ts';
@@ -254,6 +255,11 @@ export function Innerverse() {
             ))}
           {mapLinks.complexes.length > 0 && <span className="uni-links-key" title={t('complexHint')}>◌ {t('complexLabel')} · {mapLinks.complexes.length}</span>}
         </div>
+      )}
+
+      {/* Why some parts look pale. It is about the person's own open answers, so it goes once they are placed. */}
+      {universeMode === 'parts' && visible.some((part) => presentationFor({ coordinates: part.archetype?.coordinates ?? null, unmeasuredAxes: part.archetype?.unmeasuredAxes, coordinateBasis: part.archetype?.coordinateBasis }).ghost) && (
+        <p className="uni-note">{t('ghostNote')}</p>
       )}
 
       {universeMode === 'parts' && (

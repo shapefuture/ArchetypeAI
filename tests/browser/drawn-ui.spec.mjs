@@ -223,6 +223,7 @@ test.describe('with motion allowed', () => {
   });
 
   test('a find is kept after the first time, can be played again, and is not promised before', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-06-15T12:00:00')); // at night the sun sleeps, and five taps are another find
     await open(page);
     await expect(page.locator('.ritual-teaser')).toBeVisible();
     await expect(page.locator('.finds')).toHaveCount(0);

@@ -3,7 +3,7 @@
  * so it is the same on a card, on its own page and among the others on the 3D map.
  */
 import * as THREE from 'three';
-import { bodyAt, footOf, type V3 } from './bodies';
+import { bodyAt, BOW_FACE, footOf, type V3 } from './bodies';
 import { FACE_KEYS, type Face } from './faces';
 import { ball, thing, type Thing } from './sewing';
 import { BADGES, type Badge, type Pattern, type WorldKind } from './world';
@@ -87,8 +87,8 @@ export class Being {
     put('crown', [crown[0], crown[1] - mix(0.06, 0.12, narrow) + 0.17 * k.crescent + 0.08 * k.star + hood, crown[2]], [0.12, 0, -aside * 0.5 + 0.2 * k.crescent], mix(1.12, 0.6, narrow));
     const temple = on([mix(0.62, 0.3, narrow) - 0.75 * k.crescent, 0.86, 0.5]); put('flower', [temple[0], temple[1] + hood + 0.05 * k.crescent, temple[2] + 0.1 * k.crescent], [-0.45, 0.35, -0.5], 1.15);
     put('raincloud', [head[0] * 0.4, head[1] + 0.06 + hood, head[2] + 0.1], [0, 0, 0], 1.3);
-    const front = on([0, 0.07, 1]); const eyes = 0.067 + (squash - 1) * 0.5;
-    for (const name of ['glasses', 'shades', 'monocle'] as const) put(name, [front[0] + 0.05 * k.crescent, eyes, front[2] + (name === 'shades' ? 0.085 : 0.055) + 0.05 * k.crescent], [0, 0, 0], mix(1, 0.78, k.crescent));
+    const front = on([0, 0.07, 1]); const near = mix(1, BOW_FACE.size, k.crescent); const eyes = 0.067 * near + BOW_FACE.y * k.crescent + (squash - 1) * 0.5;
+    for (const name of ['glasses', 'shades', 'monocle'] as const) put(name, [front[0] + 0.05 * k.crescent, eyes, front[2] + (name === 'shades' ? 0.085 : 0.055) + 0.03 * k.crescent], [0, 0, 0], near);
     const chin = on([0, -0.72, 1]); put('bow', [chin[0], chin[1], chin[2] + 0.1], [0.3, 0, 0], 1.3);
     const knot = on([-0.42, -0.5 + 0.02 * k.crescent, 0.78]); put('scarf', [knot[0], knot[1], knot[2] + 0.12], [0.16, -0.3, 0.1]);
     const ear = Math.max(0.6, on([1, 0.05, 0])[0]); put('headphones', [-0.3 * k.crescent, 0.04, 0], [0, 0, 0], ear, (on([0, 1, 0])[1] + 0.06) / (1.08 * ear));
@@ -97,7 +97,7 @@ export class Being {
     put('pillow', [0, -foot - 0.1, 0.05], [0, 0, 0], 1.08);
 
     const { size } = look; this.group.scale.setScalar(size); this.group.rotation.set(nod, turn, 0);
-    this.tip.rotation.z = roll + 0.1 * k.crescent; this.tip.position.y = hop + foot + has('pillow') * 0.22;
+    this.tip.rotation.z = roll; this.tip.position.y = hop + foot + has('pillow') * 0.22;
     const pillow = this.things.get('pillow'); if (pillow) pillow.position.y = 0.12;
   }
   /** Shapes are shared with every other character and stay; only its own paint goes. */

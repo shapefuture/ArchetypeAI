@@ -12,6 +12,8 @@ const FLAMES = [[-0.62, 0.78, 0.3, 0.34], [-0.25, 0.97, 0.62, 0.38], [0.2, 0.98,
 export const footOf = (k: Kinds): number => 0.8 + 0.08 * k.crescent;
 /** A crescent is a body bent along an arc: how round the arc is, how far it curls, and how thick it is. */
 const BOW = { round: 0.84, curl: 1.2, thick: 0.56, deep: 0.6, aside: 0.3 };
+/** A crescent's face is not bent with it: it lies flat, as seen from the front, this big and with its middle here. */
+export const BOW_FACE = { size: 0.73, x: -BOW.aside + 0.05, y: 0.02 };
 const f = (...v: number[]) => v.map((n) => n.toFixed(4)).join(', ');
 
 export const BODY_GLSL = `
@@ -40,7 +42,7 @@ float radius(vec3 d) {
     r += kCloud * log(s) / 26. * .98;
   }
   // Cheeks are round, and rounder in a smile.
-  vec2 st = d.xy * 2. / (1. + max(d.z, -.8)), ck = vec2(abs(st.x) - .58, st.y + .2);
+  vec2 st = d.xy * 2. / (1. + max(d.z, -.8)), ck = vec2(abs(st.x) - mix(.58, 1., kCrescent), st.y + .2);
   r += step(0., d.z) * (.022 * f_ch + .05 * f_hug + .12 * f_low) * exp(-dot(ck, ck) / .028);
   return r + .012 * wob(d);
 }

@@ -1,5 +1,5 @@
 /** What everything is made of: fluffy wool, patches and stitches, a starry blanket, a knitted scarf, and the faces. */
-import { BODY_GLSL } from './bodies';
+import { BODY_GLSL, BOW_FACE } from './bodies';
 import { FACE_KEYS } from './faces';
 
 const NOISE = `
@@ -46,10 +46,12 @@ const STAND = `
 /** How far a place is from the middle of the scarf. Round a bent body it would lie across the mouth, so there it is laid lower and level. */
 const SCARF = '(d.y + .5 + (.42 * d.x + .16) * kCrescent)';
 /** `cloth`: 0 the body itself, 1 its blanket, 2 its scarf. The last two lie on the body, whatever shape it has. */
-export const BODY_VERTEX = `${BODY_GLSL} ${PASS} uniform float cloth;
+/** Places on a crescent's face, which is laid on flat (bodies.ts, BOW_FACE). */
+const FLAT_FACE = 'varying vec2 vF;';
+export const BODY_VERTEX = `${BODY_GLSL} ${PASS} ${FLAT_FACE} uniform float cloth;
 void main() {
   vec3 d = normalize(position), a = normalize(cross(d, abs(d.y) < .9 ? vec3(0., 1., 0.) : vec3(1., 0., 0.))), b = cross(d, a);
-  vec3 p = body(d); vRay = ray;
+  vec3 p = body(d); vRay = ray; vF = (p.xy - vec2(${BOW_FACE.x.toFixed(3)}, ${BOW_FACE.y.toFixed(3)})) / ${BOW_FACE.size.toFixed(3)};
   vec3 pa = body(normalize(d + a * .014)), pb = body(normalize(d + b * .014));
   vec3 n = normalize(cross(pa - p, pb - p)); if (dot(n, d) < 0.) n = -n;
   vS = float(gl_InstanceID) / max(layers - 1., 1.);
@@ -65,12 +67,12 @@ const FACE = `
   // ---- the face ----
   float face = 0., halo = 0.; vec3 fc = vec3(0.);
   if (d.z > 0.) {
-    float side = st.x < 0. ? -1. : 1., lit = clamp(dot(n, LAMP) * .5 + .62, .55, 1.);
-    vec2 ck = (vec2(abs(st.x), st.y) - vec2(.6, -.17)) / vec2(.135, .092);
+    float side = sf.x < 0. ? -1. : 1., lit = clamp(dot(n, LAMP) * .5 + .62, .55, 1.);
+    vec2 ck = (vec2(abs(sf.x), sf.y) - vec2(.6, -.17)) / vec2(.135, .092);
     c = mix(c, mix(vec3(1., .47, .54), base, .15) * lit, cover((length(ck) - 1.) * .09) * f_ch * .9);
 
     // Eyes. Both lids are curves that cut a round eye; shut, only a line is left.
-    float R = f_R; vec2 q = vec2(st.x - side * .345, st.y - .07); float qo = q.x * side;
+    float R = f_R; vec2 q = vec2(sf.x - side * .345, sf.y - .07); float qo = q.x * side;
     float lid = clamp(f_lid - f_asym * side + (1. - f_lid) * blink, 0., 1.);
     float ball = length(q / vec2(1., 1.1)) - R;
     float top = q.y - (R * 1.1 * (1. - 1.95 * lid) + f_tilt * qo - mix(.5, .1, smoothstep(.05, .4, lid)) * q.x * q.x / R);
@@ -94,23 +96,23 @@ const FACE = `
     { vec2 b = vec2(qo, q.y - (R * 1.1 + f_by + f_ba * step(0., side)) - f_bt * qo); // brows
       float l = max(abs(b.y + 2.4 * b.x * b.x) / sqrt(1. + f_bt * f_bt) - mix(.024, .012, abs(b.x) / .12), abs(b.x) - .115), on = cover(l);
       fc = mix(fc, INK, on); face = max(face, on); halo = max(halo, cover(l - .022)); }
-    { vec2 p = st - vec2(f_mx, f_my); p.y -= f_sk * p.x; // mouth: a line that opens into two
+    { vec2 p = sf - vec2(f_mx, f_my); p.y -= f_sk * p.x; // mouth: a line that opens into two
       float w = f_mW, x = clamp(p.x / w, -1., 1.), k = 1. - x * x, line = f_mK * w * (x * x - .5), hi = line + f_mU * k, lo = line - f_mO * k;
       float in_ = cover(max(max(p.y - hi, lo - p.y), abs(p.x) - w)) * smoothstep(.01, .03, f_mO + f_mU);
       float tongue = length((p - vec2(0., -f_mO * .92 - f_mK * w * .5)) / vec2(w * .6, max(f_mO * .55, .02))) - 1.;
       fc = mix(fc, mix(vec3(.42, .1, .2), vec3(.98, .5, .52), cover(tongue * .05)), in_);
       float lip = length(vec2(min(abs(p.y - hi), abs(p.y - lo)) / sqrt(1. + 4. * f_mK * f_mK * x * x), max(abs(p.x) - w, 0.))) - .017, on = cover(lip);
       fc = mix(fc, INK, on); face = max(face, max(on, in_)); halo = max(halo, max(cover(lip - .022), in_)); }
-    if (f_tear > .02) { vec2 p = st - vec2(-.44, -.17 - .03 * f_tear); float on = cover(length(vec2(p.x * (1. + 1.6 * smoothstep(-.02, .09, p.y)), p.y)) - .066 * f_tear);
+    if (f_tear > .02) { vec2 p = sf - vec2(-.44, -.17 - .03 * f_tear); float on = cover(length(vec2(p.x * (1. + 1.6 * smoothstep(-.02, .09, p.y)), p.y)) - .066 * f_tear);
       fc = mix(fc, mix(vec3(.62, .86, 1.), vec3(1.), cover(length(p - vec2(-.014, .012)) - .014)), on); face = max(face, on); }
   }`;
-export const BODY_FRAGMENT = `precision highp float; ${NOISE} ${LIGHT} ${BODY_GLSL} ${PASS}
+export const BODY_FRAGMENT = `precision highp float; ${NOISE} ${LIGHT} ${BODY_GLSL} ${PASS} ${FLAT_FACE}
 uniform float cloth, pWaves, pCraters, pStripes, badge, open, blink, ${FACE_KEYS.filter((k) => !['ch', 'hug', 'low'].includes(k)).map((k) => `f_${k}`).join(', ')};
 uniform vec3 wool, shade, tipA, tipB, yarn;
 const vec3 INK = vec3(.11, .09, .16), THREAD = vec3(1., .95, .84), GOLD = vec3(1., .79, .36);
 void finish(vec3 c) { gl_FragColor = vec4(mix(haze, c, fade), 1.); }
 void main() {
-  vec3 d = normalize(vD), n = normalize(vN); vec2 st = d.xy * 2. / (1. + max(d.z, -.8));
+  vec3 d = normalize(vD), n = normalize(vN); vec2 st = d.xy * 2. / (1. + max(d.z, -.8)), sf = mix(st, vF, kCrescent); // st: a place on the body, sf: on its face
   float front = smoothstep(-.1, .05, d.z), th = atan(d.x, d.z);
   float fib = fibres(d, length(fwidth(d)) * 56.), mat = noise(d * 6.) * .55 + noise(d * 23.) * .45, flat0 = 0.; // flat0: combed down, where something is sewn on
   vec3 base = wool, deep = shade;
@@ -123,14 +125,14 @@ void main() {
   }
   if (cloth > .5) { // a blanket of night sky: a hood round the face, then only a nest, as it slides down
     float close = 1. - smoothstep(0., .5, open), fall = smoothstep(.5, 1., open);
-    vec2 w = (st - vec2(0., mix(-.02, .17, close))) / vec2(mix(.86, .72, close), mix(.74, .36, close));
+    vec2 w = (sf - vec2(0., mix(-.02, .17, close))) / vec2(mix(mix(.86, .72, close), mix(.67, .62, close), kCrescent), mix(.74, .36, close));
     float edge = d.z < -.05 ? 1. : (length(w) - 1.) * .5, e = min(edge, mix(1.25, -1.05, fall) + .05 * sin(th * 5.) - d.y);
     if (e < 0. || open > .985) discard;
     base = vec3(.47, .49, .87); deep = vec3(.27, .26, .62);
     vec2 g = vec2(th * 2.6, d.y * 3.1), id = floor(g), q = fract(g) - .5; float h = hash(vec3(id, 3.)); q -= (vec2(h, hash(vec3(id, 7.))) - .5) * .45;
     float on = cover(h > .45 ? star(q, .13 + .07 * h) : length(q) - .035); base = mix(base, vec3(1., .93, .66), on); deep = mix(deep, vec3(.85, .68, .5), on);
     float hem = 1. - smoothstep(.055, .06, e); base = mix(base, vec3(.98, .94, .86), hem); deep = mix(deep, vec3(.72, .64, .78), hem);
-    base = mix(base, vec3(.47, .49, .87), step(.5, fract((atan(st.y - .05, st.x) + d.y) * 7.)) * (1. - smoothstep(.006, .012, abs(e - .032))));
+    base = mix(base, vec3(.47, .49, .87), step(.5, fract((atan(sf.y - .05, sf.x) + d.y) * 7.)) * (1. - smoothstep(.006, .012, abs(e - .032))));
     if (vS > 0. && fib < .36 + vS * .5) discard;
     finish(plush(base, deep, n, vS, mat, .5) * mix(.8, 1., smoothstep(0., .05, e))); return;
   }
@@ -138,7 +140,7 @@ void main() {
   // Rays and flames are cut from other wool.
   base = mix(base, mix(tipA, tipB, vRay), smoothstep(0., .35, vRay)); deep = mix(deep, tipA * .8, smoothstep(0., .35, vRay));
   // ---- the pattern, which leaves the face clear ----
-  float away = smoothstep(.52, .84, length((st - vec2(0., -.05)) / vec2(1.04, .84)));
+  float away = smoothstep(.52, .84, length((sf - vec2(0., -.05)) / vec2(1.04, .84)));
   float wave = sin(d.y * 5.2 + 1.5 * sin(d.x * 3.1 + 1.) + 1.2 * sin(d.z * 2.3 + d.x * 1.7)) + .35 * sin(d.x * 7. + d.y * 4.);
   base = mix(base, mix(base, deep, .42), pWaves * smoothstep(.5, .6, wave) * away);
   base = mix(base, deep * .82, pWaves * away * (1. - smoothstep(1.6, 2.8, abs(wave - .55) / max(fwidth(wave), 1e-5))));

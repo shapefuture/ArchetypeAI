@@ -152,7 +152,7 @@ export function Assessment() {
               <p className="sub mt8">{t('pauseSub')}</p>
             </div>
             <button className="btn primary block mt24" onClick={() => setPaused(false)}>▶ {t('resume')}</button>
-            <button className="btn block mt12" onClick={() => { saveDraft(); toast('✓ ' + t('save')); go('intro'); }}>
+            <button className="btn block mt12" onClick={() => { saveDraft(); toast('✓ ' + t('saveDone')); go('intro'); }}>
               💾 {t('pauseExit')}
             </button>
             <button className="btn ghost block mt12" onClick={() => { setPaused(false); saveDraft(); setStep(0); setIdx(0); setAgree(false); setAnswers({}); setStmts([4, 4, 4]); }}>

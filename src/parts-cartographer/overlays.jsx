@@ -1218,7 +1218,7 @@ export function Therapist() {
       await syncPublicProfile(user).catch((err) => console.warn('Directory entry not published yet', err));
       setZoneNeedsConfirm(false);
       try { localStorage.setItem('ifs.avail', JSON.stringify(avail)); } catch { /* */ }
-      toast('✓ ' + t('save'));
+      toast('✓ ' + t('saveDone'));
     } catch (err) {
       console.error('Therapist availability save failed', err);
       setAvailabilityError(t('therapistSaveFailed'));

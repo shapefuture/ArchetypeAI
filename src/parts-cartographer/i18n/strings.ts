@@ -622,6 +622,7 @@ export const STRINGS = {
   practiceOpened: s('Your practice path is open', 'Путь практики открыт'),
   exerciseNeedsFullMap: s('This one goes deeper. It opens after the full 147-item map, which includes the safety check it needs.', 'Эта практика глубже. Она откроется после полной карты из 147 пунктов: в ней есть нужная проверка безопасности.'),
   deviceStill: s('Your device asks apps to reduce motion, so animations are off. You can change that in its accessibility settings.', 'На вашем устройстве включено уменьшение движения, поэтому анимация выключена. Это меняется в его настройках универсального доступа.'),
+  saveDone: s('Saved', 'Сохранено'),
   pinPart: s('Pin', 'Закрепить'),
   viewCards: s('Cards', 'Карточки'),
   viewWheel: s('Wheel', 'Колесо'),

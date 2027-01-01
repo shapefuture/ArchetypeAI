@@ -340,7 +340,7 @@ export function PartSheet({ id }) {
   if (!p) return null;
   const save = () => {
     setParts(parts.map((x) => (x.id === p.id ? { ...p, role: v } : x)));
-    toast('✓ ' + t('save'));
+    toast('✓ ' + t('saveDone'));
   };
   return (
     <Sheet open onClose={() => setSheet(null)}>
@@ -421,7 +421,7 @@ export function PartEditor({ part }) {
   const undo = () => { patch({ traits: past.at(-1) }); setPast((looks) => looks.slice(0, -1)); };
   const commit = () => {
     setParts(parts.map((x) => (x.id === draft.id ? draft : x)));
-    toast('✓ ' + t('save'));
+    toast('✓ ' + t('saveDone'));
     setSheet({ type: 'part', id: draft.id });
   };
   return (

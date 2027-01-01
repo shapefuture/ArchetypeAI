@@ -1,10 +1,10 @@
 /**
- * Gives every control in the app its reaction from one place, so a new button has one without asking. The kind of control
+ * With comic effects on, gives every control in the app its reaction from one place, so a new button has one without asking. The kind of control
  * decides which: `data-fx="…"` names one, `data-fx="none"` leaves only the squash, and anything inside `data-quiet` (how
  * someone feels, what hurts) gets a soft ring and no noise. A screen that calls react() itself replaces the common one.
  */
 import type { Reaction } from './sakuga-fx';
-import { boxOf, motionNow, reactAt, reactionsAsked, withEffects } from './react-fx';
+import { boxOf, comicNow, reactAt, reactionsAsked, withEffects } from './react-fx';
 
 const CONTROL = 'button, [role="button"], [role="radio"], [role="tab"], summary, a.btn, input[type="checkbox"], input[type="radio"]';
 const GROUP = '.seg, .dock, .side-nav, [role="tablist"]';
@@ -37,7 +37,7 @@ export function installPressEffects(root: Document = document): () => void {
     return el && !off(el) ? el : null;
   };
   const down = (event: Event) => {
-    const mode = motionNow();
+    const mode = comicNow();
     held = mode === 'still' ? null : controlOf(event);
     const el = held;
     if (el && mode !== 'still') withEffects((fx) => { if (held === el) fx.squash(el, 'down', mode); });
@@ -45,7 +45,7 @@ export function installPressEffects(root: Document = document): () => void {
   const up = () => { const el = held; held = null; if (el) withEffects((fx) => fx.squash(el, 'up', 'gentle')); };
   // Read in the capture phase, before the screen changes: afterwards the control may be gone or already selected.
   const click = (event: Event) => {
-    const mode = motionNow();
+    const mode = comicNow();
     const el = mode === 'still' ? null : controlOf(event);
     if (!el || mode === 'still') return;
     const { reaction, from } = reactionFor(el);

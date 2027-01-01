@@ -19,7 +19,7 @@
 @keyframes step-a { from { opacity: 0; transform: translateX(26px); } } @keyframes step-b { from { opacity: 0; transform: translateX(26px); } }
 .p2-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .p2-card { display: grid; gap: 5px; text-align: left; width: 100%; padding: 15px 17px; cursor: pointer; border: 1.5px solid var(--line-strong); border-radius: 20px; line-height: 1.45; transition: transform var(--spring), background-color .16s ease, border-color .16s ease; }
-.p2-card:active, .p2-choice:active { transform: scale(1.012, .95); transition: transform var(--press); }
+.p2-card:active, .p2-choice:active { transform: scale(.985); transition: transform var(--press); }
 .p2-card.p2-most { background: var(--yolk); color: #1A1A1A; border-color: var(--outline); box-shadow: 0 3px 0 var(--outline); }
 .p2-card.p2-most :is(.sub, .p2-tag) { color: #1A1A1A; }
 .p2-card.p2-least { background: var(--surface2); border-color: var(--edge); }

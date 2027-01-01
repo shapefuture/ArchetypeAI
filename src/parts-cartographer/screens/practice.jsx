@@ -4,6 +4,7 @@ import { react } from '../services/react-fx.ts';
 import { store } from '../core/local-store';
 import { myAssignments } from '../core/therapist-link.ts';
 import { EXERCISES, EXERCISE_TYPES, chapterUnlocked, exerciseAccess, ladderRung, startingSuggestion, suggestExercise } from '../../shared/core/data/exercises';
+import { BreathGuide } from '../ui/breath-guide.jsx';
 import { readLastResult } from '../core/parts-two-store.ts';
 import { storeEvent } from '../../shared/core/data/state-v2';
 import { STRINGS as SOURCE_STRINGS } from '../../shared/i18n/strings';
@@ -49,6 +50,8 @@ function uniqueCheckInDays(checkIns) {
   return new Set(checkIns.map((checkIn) => localDay(checkIn.date)).filter(Boolean)).size;
 }
 
+/* In for four, out for six: the practice's own counts. */
+const PACED_BREATH = [['in', 4], ['out', 6]];
 const gateClass = (gate) => gate === 'red' ? 'danger' : gate === 'yellow' ? 'warning' : 'success';
 
 export function Practice() {
@@ -256,6 +259,7 @@ export function Practice() {
         <div className="row"><h2 className="h2 grow" style={{ fontSize: 19, outline: 'none' }} tabIndex={-1}>{title}</h2><button className="ibtn" aria-label={t('close')} onClick={() => setSelectedId(null)}>×</button></div>
         <p className="sub mt8">{reason}</p>
         <ol className="sub mt8" style={{ paddingLeft: 22, lineHeight: 1.6 }}>{steps.map((step, index) => <li key={index} className="mt4">{step}</li>)}</ol>
+        {exercise.id === 'paced-breath' && <BreathGuide phases={PACED_BREATH} />}
         {stopRule && <p className="card flat mt10" style={{ fontSize: 12, borderColor: 'var(--danger, #d57b7b)' }}><b>{copy.stopRule}:</b> {stopRule}</p>}
         {assignment?.frequency && <p className="faint mt8" style={{ fontSize: 12 }}>🗓 {SOURCE_STRINGS.clinical.freqWords[lang][assignment.frequency] ?? assignment.frequency}</p>}
         {assignment?.note && <p className="faint mt8" style={{ fontSize: 12 }}><b>{t('therapist')}:</b> {assignment.note}</p>}

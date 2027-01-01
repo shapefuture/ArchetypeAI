@@ -7,14 +7,15 @@ const DAY = 86_400_000;
 // A slow runner draws the felt characters in software, which holds the page for seconds after a screen opens.
 // Every wait here gets the 15 s that phone-panels.spec.mjs uses for the same reason.
 const expect = baseExpect.configure({ timeout: 15_000 });
-const open = async (page, { lang = 'en', theme = 'light', journal = [] } = {}) => {
+const open = async (page, { lang = 'en', theme = 'light', journal = [], comic = false } = {}) => {
   await page.route(/googleapis\.com|firebaseio\.com|\/api\//, (route) => route.abort());
-  await page.addInitScript(([l, th, entries]) => {
+  await page.addInitScript(([l, th, entries, drawn]) => {
+    if (drawn && !localStorage.getItem('ifs.sensory.v1')) localStorage.setItem('ifs.sensory.v1', JSON.stringify({ preset: 'custom', motion: 'lively', comic: true }));
     localStorage.setItem('ifs.lang', JSON.stringify(l));
     localStorage.setItem('ifs.theme', JSON.stringify(th));
     localStorage.setItem('ifs.onboarded', 'true');
     if (!localStorage.getItem('ifs.journal')) localStorage.setItem('ifs.journal', JSON.stringify(entries));
-  }, [lang, theme, journal]);
+  }, [lang, theme, journal, comic]);
   await page.goto('/');
   await expect(page.locator('.dock')).toBeVisible();
 };
@@ -120,8 +121,8 @@ test.describe('with motion allowed', () => {
   });
   const used = (page) => page.evaluate(() => window.__fx.splice(0));
 
-  test('a new person gets the full animations: pinning cuts, gleams and shouts, then leaves nothing behind; Still draws none', async ({ page }) => {
-    await open(page);
+  test('with comic effects on, pinning cuts, gleams and shouts, then leaves nothing behind; Still draws none', async ({ page }) => {
+    await open(page, { comic: true });
     await watch(page);
     await cabinet(page);
     await page.waitForTimeout(900);
@@ -139,8 +140,8 @@ test.describe('with motion allowed', () => {
     expect(await used(page)).toEqual([]);
   });
 
-  test('ordinary controls react too: a tab dashes, a button throws shards, a feeling is met softly', async ({ page }) => {
-    await open(page);
+  test('with comic effects on, ordinary controls react too: a tab dashes, a button throws shards, a feeling is met softly', async ({ page }) => {
+    await open(page, { comic: true });
     await watch(page);
     await page.locator('.dock-tab').nth(1).click();
     await expect.poll(() => page.evaluate(() => window.__fx.includes('afterimageDash'))).toBe(true);
@@ -158,15 +159,46 @@ test.describe('with motion allowed', () => {
     expect(await used(page)).toEqual(['ring']);
   });
 
-  test('the home worlds float on their own and hop when touched', async ({ page }) => {
+  test('the home worlds float on their own; the comic pack stays away until it is switched on', async ({ page }) => {
+    const files = [];
+    page.on('request', (request) => files.push(request.url()));
     await open(page);
-    await watch(page);
     const world = page.locator('.world.w-sun img');
     const at = () => world.evaluate((img) => getComputedStyle(img).transform);
     const first = await at();
     await expect.poll(at).not.toBe(first);
-    await page.locator('.world.w-fire').dispatchEvent('pointerdown');
-    await expect.poll(() => page.evaluate(() => window.__fx.includes('ring'))).toBe(true);
+    await page.locator('.ritual-teaser .btn.primary').click();
+    await page.waitForTimeout(1800);
+    expect(files.filter((url) => url.includes('sakuga')), 'not downloaded').toEqual([]);
+    await page.goto('/');
+    await page.locator('.dock-tab').last().click();
+    await page.getByRole('checkbox', { name: /Comic effects/ }).check();
+    await watch(page);
+  });
+
+  test('the studio character turns by drag, by arrow keys and by itself, and new looks face the front', async ({ page }) => {
+    await open(page);
+    await studio(page);
+    const turntable = page.getByRole('slider', { name: 'Turn the character' });
+    await expect(page.locator('.studio-stage.live')).toBeVisible();
+    const angle = async () => Number(await turntable.getAttribute('aria-valuenow'));
+    await turntable.focus();
+    await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
+    await expect.poll(angle).toBe(30);
+    const box = await turntable.boundingBox();
+    await page.mouse.move(box.x + 120, box.y + 120);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 245, box.y + 120, { steps: 5 });
+    await expect.poll(angle).toBe(90);
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    await page.getByRole('button', { name: 'Shuffle' }).click();
+    await expect(page.locator('.studio-shot')).toBeAttached();
+    await expect.poll(angle).toBe(0);
+    await page.getByRole('button', { name: 'Turn by itself' }).click();
+    await expect.poll(angle).toBeGreaterThan(20);
+    await page.getByRole('button', { name: 'Neon light' }).click();
+    await expect(page.locator('.studio-stage')).toHaveClass(/light-neon/);
   });
 
   test('a new theme opens from the switch, and the browser bar takes its colour', async ({ page }) => {
@@ -185,10 +217,10 @@ test.describe('with motion allowed', () => {
   });
 });
 
-test('with reduced motion the effects are never even downloaded, and the settings say why nothing moves', async ({ page }) => {
+test('with reduced motion even chosen effects are never downloaded, and the settings say why nothing moves', async ({ page }) => {
   const files = [];
   page.on('request', (request) => files.push(request.url()));
-  await open(page);
+  await open(page, { comic: true });
   await page.locator('.dock-tab').last().click();
   await expect(page.getByText('Your device asks apps to reduce motion')).toBeVisible();
   await page.waitForTimeout(1800);

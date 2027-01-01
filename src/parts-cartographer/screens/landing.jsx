@@ -482,6 +482,10 @@ function YouTab() {
           <span>{t('sensoryTexture')}</span>
           <input type="checkbox" checked={sensory.texture} onChange={(event) => updateSensory('texture', event.target.checked)} />
         </label>
+        <label className="sensory-toggle">
+          <span>{t('sensoryComic')}</span>
+          <input type="checkbox" checked={sensory.comic} onChange={(event) => updateSensory('comic', event.target.checked)} />
+        </label>
         <div className="sensory-setting">
           <span className="sensory-label">{t('sensoryDensity')}</span>
           <div role="group" aria-label={t('sensoryDensity')} className="seg sensory-segment">

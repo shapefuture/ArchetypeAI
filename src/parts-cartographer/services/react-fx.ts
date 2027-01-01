@@ -1,4 +1,4 @@
-/** The one way screens ask for a drawn reaction. Still mode and system reduced motion draw nothing and load nothing. */
+/** The one way screens ask for a drawn comic reaction. They are off unless chosen, and then draw and load nothing. */
 import type { MotionMode } from '../core/sensory-preferences';
 import type { Box, Reaction } from './sakuga-fx';
 
@@ -6,6 +6,11 @@ export function motionNow(): MotionMode {
   if (typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return 'still';
   const mode = document.querySelector<HTMLElement>('.phone')?.dataset.motion;
   return mode === 'gentle' || mode === 'lively' ? mode : 'still';
+}
+
+/** The mode of the drawn comic effects: still unless the person turned them on. Everything else moves without them. */
+export function comicNow(): MotionMode {
+  return document.querySelector<HTMLElement>('.phone')?.dataset.comic === 'on' ? motionNow() : 'still';
 }
 
 type Effects = typeof import('./sakuga-fx');
@@ -49,7 +54,7 @@ export const reactionsAsked = (): number => asked;
 
 /** Plays a reaction in a place that was measured earlier. */
 export function reactAt(box: Box, reaction: Reaction, from?: Box): void {
-  const mode = motionNow();
+  const mode = comicNow();
   if (mode === 'still' || !box.w || !box.h) return;
   withEffects((fx) => fx.perform(reaction, box, mode, from));
 }
@@ -62,5 +67,5 @@ export function react(element: Placed | null | undefined, reaction: Reaction): v
   const now = performance.now();
   if (follows && now - askedAt < 800) return;
   if (!follows) askedAt = now;
-  if (element && motionNow() !== 'still') reactAt(boxOf(element), reaction);
+  if (element && comicNow() !== 'still') reactAt(boxOf(element), reaction);
 }

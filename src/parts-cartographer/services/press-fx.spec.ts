@@ -6,7 +6,7 @@ let asked = 0;
 let mode = 'lively';
 vi.mock('./react-fx', () => ({
   boxOf: (el: Element) => ({ id: el.id }),
-  motionNow: () => mode,
+  comicNow: () => mode,
   reactAt: (...call: unknown[]) => { played.push(call); },
   reactionsAsked: () => asked,
   withEffects: (run: (fx: object) => void) => run({ squash: (...call: unknown[]) => { squashed.push(call); } }),

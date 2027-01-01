@@ -154,11 +154,11 @@ export default function App() {
   useEffect(() => installPressEffects(), []);
   // The effects are a separate file. It is fetched once the page is idle, and never for someone who chose stillness.
   useEffect(() => {
-    if (sensory.motion === 'still' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    if (!sensory.comic || sensory.motion === 'still' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
     const load = () => { warmEffects().catch(() => { /* decoration only */ }); };
     const idle = window.requestIdleCallback ? window.requestIdleCallback(load, { timeout: 1500 }) : setTimeout(load, 400);
     return () => (window.cancelIdleCallback ?? clearTimeout)(idle);
-  }, [sensory.motion]);
+  }, [sensory.comic, sensory.motion]);
   const [uniError, setUniError] = useState(false);
   const [deferredInstall, setDeferredInstall] = useState(null);
   const uniRef = useRef(null); // UniverseAPI once inited
@@ -329,7 +329,10 @@ export default function App() {
   }, []);
   useEffect(() => { ambience.set('error', uniError || overlay === 'universe-fail'); }, [uniError, overlay]);
 
+  // Going home or Back slides the other way, as in the supplied prototype.
+  const [direction, setDirection] = useState('forward');
   const go = useCallback((next) => {
+    setDirection(next === 'intro' ? 'back' : 'forward');
     setState(next);
     telemetry.record('state', next);
     // leaving universe only sleeps it (instant re-entry)
@@ -374,7 +377,7 @@ export default function App() {
     const onPop = (event) => {
       const target = readNavEntry(event.state);
       if (!target) return;
-      if (target.route !== routeRef.current) go(target.route);
+      if (target.route !== routeRef.current) { go(target.route); setDirection('back'); }
       setOverlay((current) => (navOverlay(current) === target.overlay ? current : target.overlay));
       setSheet((current) => (sameSheet(navSheet(current), target.sheet) ? current : target.sheet));
     };
@@ -562,7 +565,7 @@ export default function App() {
   return (
     <AppCtx.Provider value={ctx}>
       <div className="stage">
-        <div className={`phone grain ${showMenu ? 'with-rail' : ''}`} data-screen={state} data-theme={theme} data-motion={sensory.motion}
+        <div className={`phone grain ${showMenu ? 'with-rail' : ''}`} data-screen={state} data-theme={theme} data-motion={sensory.motion} data-comic={sensory.comic ? 'on' : 'off'} data-nav={direction}
           data-texture={sensory.texture ? 'rich' : 'quiet'} data-density={sensory.density}>
           {showMenu && <SideNav inert={Boolean(sheet) || (overlayKind !== null && !pageBesideMenu)} onMapHover={prefetchUni} />}
 

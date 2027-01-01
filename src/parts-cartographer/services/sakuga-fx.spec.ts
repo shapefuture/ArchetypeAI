@@ -20,8 +20,8 @@ const run = (seconds: number) => {
     for (const callback of due) callback(clock);
   }
 };
-const stage = (motion: string, reduced = false) => {
-  document.body.innerHTML = `<div class="phone" data-motion="${motion}" data-theme="light"><button>x</button></div>`;
+const stage = (motion: string, reduced = false, comic = 'on') => {
+  document.body.innerHTML = `<div class="phone" data-motion="${motion}" data-comic="${comic}" data-theme="light"><button>x</button></div>`;
   vi.stubGlobal('matchMedia', () => ({ matches: reduced }));
   const button = document.querySelector('button')!;
   button.getBoundingClientRect = () => ({ left: 100, top: 100, width: 120, height: 48 }) as DOMRect;
@@ -114,8 +114,8 @@ describe('squash and stretch', () => {
 });
 
 describe('asking for a reaction', () => {
-  it.each([['still', false], ['gentle', true], ['lively', true]])('loads and draws nothing in %s mode with reduced motion %s', async (motion, reduced) => {
-    const button = stage(motion, reduced);
+  it.each([['still', false, 'on'], ['gentle', true, 'on'], ['lively', true, 'on'], ['lively', false, 'off']])('loads and draws nothing in %s mode with reduced motion %s and comic effects %s', async (motion, reduced, comic) => {
+    const button = stage(motion, reduced, comic);
     const { react } = await import('./react-fx');
     react(button, 'pin');
     await new Promise((resolve) => setTimeout(resolve, 20));

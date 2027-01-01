@@ -63,7 +63,7 @@ export function Ritual() {
               {parts.map((item) => (
                 <button key={item.id} className={`ritual-part ${item.id === partId ? 'on' : ''} t-${item.family}`} aria-pressed={item.id === partId}
                   onClick={(event) => { const next = item.id === partId ? null : item.id; setPartId(next); if (next) { arrive(event.currentTarget, 0.8); hearts(event.clientX || 0, event.clientY - 20 || 0, { n: event.clientX ? 2 : 0, size: 9, spread: 10, rise: 26 }); } }}>
-                  <span className="ritual-part-art"><Character traits={item.traits} lite showShadow={false} /></span>
+                  <span className="ritual-part-art"><Character part={item} lite showShadow={false} /></span>
                   <span>{item.name}</span>
                 </button>
               ))}
@@ -72,7 +72,7 @@ export function Ritual() {
           {step === 2 && <>
             <div className="breath" aria-hidden="true">
               <i className="breath-disc" />
-              <span className="breath-who">{part ? <Character traits={part.traits} lite showShadow={false} /> : <RitualArt step={2} size={96} />}</span>
+              <span className="breath-who">{part ? <Character part={part} lite showShadow={false} /> : <RitualArt step={2} size={96} />}</span>
             </div>
             <p className="breath-words" aria-hidden="true"><span>{t('breathIn')}</span><span>{t('breathHold')}</span><span>{t('breathOut')}</span></p>
             <h2 className="h2" tabIndex={-1} ref={heading}>{part ? t('ritual3For').replace('{part}', part.name) : t('ritual3T')}</h2>

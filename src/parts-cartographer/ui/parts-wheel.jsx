@@ -48,7 +48,7 @@ export function PartsWheel({ parts, onOpen }) {
         </svg>
         {sectors.map((sector, i) => sector.face && (
           <span key={sector.id} className="wheel-face" aria-hidden="true" style={{ '--i': i, left: pct(sector.face.x - start), top: pct(sector.face.y - start), width: pct(sector.face.size) }}>
-            <Character traits={byId.get(sector.id).traits} lite showShadow={false} />
+            <Character part={byId.get(sector.id)} lite showShadow={false} />
           </span>
         ))}
       </div>

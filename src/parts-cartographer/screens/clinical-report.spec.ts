@@ -9,7 +9,7 @@ import { KEYS } from '../core/local-store';
 
 const app = vi.hoisted(() => ({ current: {} as Record<string, any> }));
 vi.mock('../app.jsx', () => ({ useApp: () => app.current }));
-vi.mock('../pal/Character', () => ({ Character: () => React.createElement('span', { 'data-character-engine': 'felt-atelier' }) }));
+vi.mock('../pal/Character', () => ({ Character: () => React.createElement('span', { 'data-character': 'moon' }) }));
 import { ClinicalReport } from './clinical-report.jsx';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root;

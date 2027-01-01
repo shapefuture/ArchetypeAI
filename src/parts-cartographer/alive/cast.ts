@@ -1,28 +1,15 @@
 /**
- * The cast. Any part of a person becomes one of six kinds of character: a recipe of poses, one physical verb and what it
- * thinks about, not a rig. Poses are the part's own looks with another face, sewn from the same seed, so the body acts and
- * the face barely changes.
+ * The cast. Any part of a person acts in one of six ways: a recipe of poses, one physical verb and what it thinks about, not a
+ * rig. Who it is and how it looks is in cosmos/who.ts, and what it says in voices.ts.
  */
-import { withCharacterSeed, type Family, type Part, type Traits } from '../pal/traits';
+import type { Part } from '../pal/traits';
+import { nameIn, worldOf } from '../cosmos/who';
+import type { Mood } from '../cosmos/world';
 import type { Emblem } from './marks';
+import { GREETINGS, KEEPS, VOICES } from './voices';
 
 export type Kind = 'critic' | 'soother' | 'explorer' | 'planner' | 'pleaser' | 'freespirit';
 export type Pose = 'idle' | 'blink' | 'startled' | 'bashful' | 'happy' | 'bright' | 'ready' | 'aim';
-
-const FACES: Record<Exclude<Pose, 'idle'>, Partial<Traits>> = {
-  blink: { eyes: 'closed' },
-  startled: { eyes: 'googly', mouth: 'o' },
-  bashful: { eyes: 'tiny', mouth: 'flat', cheeks: true },
-  happy: { eyes: 'closed', mouth: 'smile', cheeks: true },
-  bright: { eyes: 'ovals', mouth: 'grin', cheeks: true },
-  ready: { eyes: 'closed', mouth: 'o' },
-  aim: { eyes: 'wink', mouth: 'flat' },
-};
-/** The traits to sew for a pose. The seed is fixed first, so nothing but the face is different. */
-export function poseTraits(traits: Traits, pose: Pose): Traits {
-  const own = withCharacterSeed(traits);
-  return pose === 'idle' ? own : { ...own, rest: { eyes: own.eyes, mouth: own.mouth }, ...FACES[pose] };
-}
 
 /** The faces each kind's act needs, and the emblems of its thought. */
 export const CAST: Record<Kind, { poses: Pose[]; thinks: Emblem[]; friend: Kind }> = {
@@ -40,14 +27,10 @@ const OWN_KIND: Record<string, Kind> = {
   'seed-little': 'pleaser', 'seed-hidden': 'critic', 'seed-grief': 'soother', 'seed-first': 'pleaser',
   'seed-self': 'soother', 'seed-witness': 'explorer', 'seed-coach': 'explorer',
 };
-const BY_FAMILY: Record<Family, Kind[]> = { manager: ['planner', 'critic', 'pleaser'], firefighter: ['freespirit', 'explorer', 'critic'], exile: ['pleaser', 'critic', 'soother'], resource: ['soother', 'explorer', 'freespirit'] };
-/** Which kind a part is. Always the same one for the same part, and close to its family's character. */
-export function kindOf(part: Pick<Part, 'id' | 'family'>): Kind {
-  const own = OWN_KIND[part.id];
-  if (own) return own;
-  const kinds = BY_FAMILY[part.family] ?? BY_FAMILY.resource;
-  return kinds[[...part.id].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7) % kinds.length];
-}
+const BY_MOOD: Record<Mood, Kind> = { calm: 'soother', happy: 'freespirit', dreamy: 'soother', eager: 'pleaser', shy: 'pleaser', sly: 'explorer', brave: 'planner', sleepy: 'soother', numb: 'planner', grumpy: 'critic', scared: 'critic', sad: 'pleaser', angry: 'critic' };
+type Who = Pick<Part, 'id'> & Partial<Pick<Part, 'family' | 'traits'>>;
+/** How a part acts. It follows its character, so that a part made braver also behaves so. */
+export const kindOf = (part: Who): Kind => (!part.traits?.world && OWN_KIND[part.id]) || BY_MOOD[worldOf(part).mood];
 
 /** What a character says at each moment of its act. The person is always «вы». */
 export type Moment = 'start' | 'top' | 'warm' | 'hug' | 'stroke' | 'pull';
@@ -61,7 +44,13 @@ const SAY: Record<Kind, Lines> = {
   freespirit: { start: ['And-and-and…', 'И-и-и…'], top: ['Let us dance! Just because.', 'Танцуем! Просто так, без повода.'], hug: ['Hold on tight, and off we fly!', 'Держите крепче — и полетели вместе!'] },
 };
 const ANY: Record<'stroke' | 'pull', [en: string, ru: string]> = { stroke: ['Mmm… a little more.', 'Мр-р… ещё чуть-чуть.'], pull: ['Hey! I spring back.', 'Эй! Я пружиню.'] };
-export function lineFor(kind: Kind, moment: Moment, lang: string): string {
-  const say = moment === 'stroke' || moment === 'pull' ? ANY[moment] : SAY[kind][moment] ?? SAY[kind].top;
-  return say[lang === 'en' ? 0 : 1];
+/** What this part says now. `keeps` is the name of the one it protects, when it is that one's turn to be shown. */
+export function lineFor(part: Who, moment: Moment, lang: string, keeps?: string): string {
+  const at = lang === 'en' ? 0 : 1; const kind = kindOf(part);
+  if (moment === 'stroke' || moment === 'pull') return ANY[moment][at];
+  if (moment === 'top' && keeps) return KEEPS[at].replace('{name}', keeps);
+  const own = !part.traits?.world;
+  if (moment === 'start') return own && OWN_KIND[part.id] ? SAY[kind].start[at] : GREETINGS[worldOf(part).mood][at];
+  if (moment === 'top') return ((own && VOICES[nameIn(part.id)]) || SAY[kind].top)[at];
+  return (SAY[kind][moment] ?? SAY[kind].top)[at];
 }

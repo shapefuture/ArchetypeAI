@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Part } from '../pal/traits';
 import * as THREE from 'three';
-import { feltGroup } from './felt-engine';
+import { worldGroup } from './world-group';
 
 const renderer = vi.hoisted(() => ({ loops: [] as unknown[], scenes: [] as any[], hits: [] as any[], sizes: [] as Array<[number, number]> }));
 
@@ -121,10 +121,8 @@ vi.mock('three/addons/controls/OrbitControls.js', () => ({
   },
 }));
 
-// Felt characters are sewn in later; the stub is a bare object with the methods the scene calls on it.
-vi.mock('./felt-engine', () => ({
-  feltGroup: vi.fn(async () => ({ scale: { multiplyScalar() {} }, rotation: { set() {} }, traverse() {} })),
-}));
+// Characters arrive later; the stub is a bare object with the methods the scene calls on it.
+vi.mock('./world-group', () => ({ worldGroup: vi.fn(async () => ({ group: { scale: { setScalar() {} }, traverse() {} }, target: {}, distance() {}, lookAt() {}, dispose: vi.fn() })) }));
 
 // jsdom has no canvas. The axis labels draw without a context, so the stub returns null and nothing is drawn.
 Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { configurable: true, value: () => null });
@@ -258,14 +256,14 @@ describe('the unknown tag in the isolation view (G31, G38)', () => {
   });
 });
 
-describe('the felt counter (N2)', () => {
-  it('does not count a part whose felt character has not loaded, even when it carries a tag', async () => {
+describe('the character counter (N2)', () => {
+  it('does not count a part whose character has not loaded, even when it carries a tag', async () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const api = initUniverse(host, false, 'gentle');
     // The first part's character loads. The second part's character never does, and it carries an unknown tag.
-    vi.mocked(feltGroup)
-      .mockImplementationOnce(async () => ({ scale: { multiplyScalar() {} }, rotation: { set() {} }, traverse() {} }) as any)
+    vi.mocked(worldGroup)
+      .mockImplementationOnce(async () => ({ group: { scale: { setScalar() {} }, traverse() {} }, target: {}, distance() {}, lookAt() {}, dispose() {} }) as any)
       .mockImplementationOnce(() => new Promise(() => {}));
     try {
       api.setParts([
@@ -274,14 +272,14 @@ describe('the felt counter (N2)', () => {
       ]);
       api.setView({ isolation: 'BLENDING', unknownText: 'unknown' });
       await new Promise((resolve) => setTimeout(resolve, 0));
-      expect(host.querySelector('canvas')?.dataset.feltCharacters).toBe('1');
+      expect(host.querySelector('canvas')?.dataset.characters).toBe('1');
     } finally {
       api.dispose();
       host.remove();
     }
   });
 
-  it('counts the parts whose felt character is sewn in, and not the tags on them', async () => {
+  it('counts the parts whose character has come, and not the tags on them', async () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const api = initUniverse(host, false, 'gentle');
@@ -291,9 +289,9 @@ describe('the felt counter (N2)', () => {
         part('no-blending', [0.2, 0.1, 0.3, 0], 'fixed-reference-147', ['BLENDING']),
       ]);
       api.setView({ isolation: 'BLENDING', unknownText: 'unknown' });
-      // The felt characters are sewn in after a promise resolves, so wait for the queued callbacks to run.
+      // The characters come after a promise resolves, so wait for the queued callbacks to run.
       await new Promise((resolve) => setTimeout(resolve, 0));
-      expect(host.querySelector('canvas')?.dataset.feltCharacters).toBe('2');
+      expect(host.querySelector('canvas')?.dataset.characters).toBe('2');
     } finally {
       api.dispose();
       host.remove();

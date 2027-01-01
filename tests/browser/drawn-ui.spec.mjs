@@ -113,7 +113,7 @@ test.describe('with motion allowed', () => {
   const sheet = async (page, name = 'Captain Critic') => {
     await cabinet(page);
     await page.locator('.part-card', { hasText: name }).click();
-    await expect(page.locator('.alive-card img.on')).toBeVisible({ timeout: 40_000 });
+    await expect(page.locator('.alive-view[data-drawn="true"]')).toBeVisible({ timeout: 40_000 });
     await settled(page.locator('.sheet'));
   };
   const puppet = (page) => page.locator('.alive');
@@ -245,16 +245,40 @@ test.describe('with motion allowed', () => {
     expect(await page.evaluate(() => window.__audio)).toBe(1);
   });
 
-  test('the studio character lands again in its new looks, and undo brings the old ones back', async ({ page }) => {
+  /** The picture on the stage as a few numbers, so that two looks can be told apart. */
+  const portrait = (page) => page.locator('.alive-view').evaluate((canvas) => { const small = document.createElement('canvas'); small.width = 24; small.height = 20; const g = small.getContext('2d'); g.drawImage(canvas, 0, 0, 24, 20); return [...g.getImageData(0, 0, 24, 20).data]; });
+  const apart = (a, b) => a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0) / a.length;
+
+  test('in the editor the character changes at once into what is chosen, undo brings it back, and it is saved for the card', async ({ page }) => {
     await open(page);
     await studio(page);
-    const face = page.locator('.studio-stage .alive-card img[data-pose="idle"]');
-    await expect(face).toBeVisible({ timeout: 40_000 });
-    const first = await face.getAttribute('src');
+    await expect(page.locator('.alive-view[data-drawn="true"]')).toBeVisible({ timeout: 40_000 });
+    await atRest(page);
+    const first = await portrait(page);
     await page.getByRole('button', { name: 'Shuffle' }).click();
-    await expect(face).not.toHaveAttribute('src', first, { timeout: 40_000 });
+    await atRest(page);
+    expect(apart(first, await portrait(page)), 'another character').toBeGreaterThan(4);
     await page.getByRole('button', { name: 'Undo' }).click();
-    await expect(face).toHaveAttribute('src', first);
+    await atRest(page);
+    expect(apart(first, await portrait(page)), 'the same as before').toBeLessThan(1.5);
+    await page.getByRole('tab', { name: 'Things' }).click();
+    await page.getByRole('button', { name: 'Crown' }).click();
+    await page.getByRole('tab', { name: 'Character' }).click();
+    await expect(page.locator('.try img')).toHaveCount(13, { timeout: 60_000 });
+    await page.getByRole('button', { name: 'Brave' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    const world = await page.evaluate(() => JSON.parse(localStorage.getItem('ifs.parts')).find((part) => part.id === 'seed-planner').traits.world);
+    expect(world).toMatchObject({ kind: 'planet', head: 'crown', mood: 'brave', extras: ['ring', 'glasses'] });
+  });
+
+  test('the one a part protects goes round it like a moon, and the part says who that is', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('ifs.links', JSON.stringify([{ id: 'one', from: 'seed-critic', to: 'seed-hidden', kind: 'protects', note: '', source: 'user', createdAt: new Date().toISOString() }])));
+    await open(page);
+    await sheet(page);
+    await expect(puppet(page)).toHaveAttribute('data-keeps', 'seed-hidden');
+    await page.getByText('Why does it look like this?').click();
+    await expect(page.locator('.why-looks')).toContainText('“The Hidden Kid”');
+    await expect(page.locator('.why-looks')).toContainText('Its light is its energy: 81% now.');
   });
 
   test('a new theme opens from the switch, and the browser bar takes its colour', async ({ page }) => {
@@ -271,6 +295,33 @@ test.describe('with motion allowed', () => {
     await expect(page.locator('.phone')).toHaveAttribute('data-theme', 'light');
     expect(await page.evaluate(() => window.__reveals)).toBe(1);
   });
+});
+
+test('on the 3D map everybody is there, and a tap opens the one that was touched', async ({ page }) => {
+  await open(page);
+  await page.goto('/?go=universe');
+  const map = page.locator('canvas[data-characters]');
+  await expect(map).toHaveAttribute('data-characters', '15', { timeout: 60_000 });
+  await page.waitForTimeout(600);
+  const box = await map.boundingBox();
+  await page.mouse.click(box.x + box.width * 0.8, box.y + box.height * 0.433); // the sun
+  await expect(page.locator('.sheet')).toContainText('Self-Energy');
+  await expect(page.locator('.sheet .alive')).toBeVisible();
+});
+
+test('when the phone takes the 3D surface away, the cards still get their characters', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext; window.surfaces = [];
+    HTMLCanvasElement.prototype.getContext = function getContext(type, ...rest) { const context = real.call(this, type, ...rest); if (context && /webgl/.test(type) && !window.surfaces.includes(context)) window.surfaces.push(context); return context; };
+  });
+  await open(page);
+  await page.locator('.hero .btn.primary').click();
+  const pictures = page.locator('.part-card img');
+  await expect.poll(() => pictures.count(), { timeout: 60_000 }).toBeGreaterThan(1);
+  await page.evaluate(() => window.surfaces.at(-1).getExtension('WEBGL_lose_context').loseContext());
+  await expect(pictures).toHaveCount(15, { timeout: 60_000 });
+  const empty = await pictures.evaluateAll((images) => images.filter((image) => { const g = Object.assign(document.createElement('canvas'), { width: 30, height: 30 }).getContext('2d'); g.drawImage(image, 0, 0, 30, 30); return !g.getImageData(0, 0, 30, 30).data.some(Boolean); }).length);
+  expect(empty).toBe(0);
 });
 
 test('a message outlasts a page that stands still, and then goes away', async ({ page }) => {

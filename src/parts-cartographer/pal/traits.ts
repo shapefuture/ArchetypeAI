@@ -1,4 +1,5 @@
 // parts/pal traits — plush characters as IFS parts (style: cutebuttons)
+import { randomWorld, type World } from '../cosmos/world';
 import { hashStr } from '../core/ports';
 import { SEED_PART_COPY } from '../../shared/i18n/strings';
 
@@ -18,8 +19,8 @@ export interface Traits {
   face: Facewear;
   bow: boolean;
   cheeks: boolean;
-  /** Only on another expression of a character (alive/cast.ts): its resting face, so that its patch stays in place. */
-  rest?: { eyes: EyeStyle; mouth: MouthStyle };
+  /** The character the person chose. Without it a part has the character its name and answers give it (cosmos/who.ts). */
+  world?: World;
 }
 
 export type Family = "manager" | "firefighter" | "exile" | "resource";
@@ -64,6 +65,7 @@ export function randomTraits(family?: Family): Traits {
     resource: "#3EE0B0",
   };
   return {
+    world: randomWorld(family),
     characterSeed: Math.floor(Math.random() * 0x100000000),
     shape: pick(SHAPES),
     color: family ? famColor[family] : pick(COLORS).value,

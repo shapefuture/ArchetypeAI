@@ -16,7 +16,7 @@ import blue from '../assets/hero-blue.webp';
 import fire from '../assets/hero-fire.webp';
 import violet from '../assets/hero-violet.webp';
 
-/* Drawn art shared by screens. The sun is the Self; the characters are always the person's own felt parts. */
+/* Drawn art shared by screens. The sun is the Self; the characters are always the person's own parts. */
 
 export function SunMascot({ size = 48, className }) {
   return (
@@ -122,7 +122,7 @@ export function OrbitArt({ parts }) {
       </svg>
       <SunMascot size={96} className="orbit-sun" />
       {seats.map((part, i) => (
-        <span key={part.id} className={`orbit-seat s${i}`}><AliveFace traits={part.traits} lite showShadow={false} /></span>
+        <span key={part.id} className={`orbit-seat s${i}`}><AliveFace part={part} lite showShadow={false} /></span>
       ))}
     </div>
   );
@@ -136,7 +136,7 @@ export function Gathering({ parts, innerRef }) {
       {/* Every second one stands a little behind, so the group overlaps like a real huddle. */}
       {crowd.map((part, i) => (
         <span key={part.id} className={`gathering-seat ${i % 2 ? 'behind' : ''}`} style={{ left: `${50 + (i - (crowd.length - 1) / 2) * (crowd.length > 3 ? 17 : 24)}%`, '--i': i }}>
-          <AliveFace traits={part.traits} lite showShadow={false} />
+          <AliveFace part={part} lite showShadow={false} />
         </span>
       ))}
     </div>

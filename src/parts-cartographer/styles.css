@@ -609,6 +609,7 @@ input[type='range']::-moz-range-thumb { width: 20px; height: 20px; border-radius
 .part-card.on { border-color: var(--outline); box-shadow: 0 3px 0 var(--outline); }
 .part-card .pc-art { height: 120px; display: grid; place-items: center; position: relative; background: var(--tint, var(--surface2)); border-bottom: 1.5px solid var(--line); overflow: hidden; }
 .part-card .pc-art > * { width: 104px !important; transform-origin: 50% 100%; transition: transform var(--spring); }
+.part-card .pc-art.small { height: 98px; } .part-card .pc-art.small > * { width: 90px !important; }
 .part-card:active .pc-art > * { transform: scale(.95); transition: transform var(--press); }
 .part-card .pc-art svg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); height: 100%; width: auto; max-width: 100%; }
 .part-card .pc-name { font-family: var(--font-round); font-weight: 700; font-size: 15px; margin: 10px 13px 0; }

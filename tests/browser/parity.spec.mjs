@@ -193,7 +193,7 @@ test('147-answer assessment resumes, completes locally, exports, and opens the c
   expect((await download).suggestedFilename()).toBe('innerverse-report.md');
   await page.getByRole('button', { name: /See.*universe/i }).click();
   await expect(page.locator('#universe-host canvas')).toBeVisible();
-  await expect.poll(async () => Number(await page.locator('#universe-host canvas').getAttribute('data-felt-characters')), { timeout: 60_000 }).toBeGreaterThanOrEqual(18);
+  await expect.poll(async () => Number(await page.locator('#universe-host canvas').getAttribute('data-characters')), { timeout: 60_000 }).toBeGreaterThanOrEqual(18);
   await page.screenshot({ path: 'test-results/coordinate-universe-mobile.png' });
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
   const filters = page.getByRole('dialog', { name: 'Filters' });
@@ -241,7 +241,7 @@ test('sensory style presets and individual controls stay independent and persist
   await expect(page.getByRole('checkbox', { name: 'Soft interface sounds' })).not.toBeChecked();
 
   await page.getByRole('checkbox', { name: 'Soft interface sounds' }).check();
-  await page.getByRole('checkbox', { name: 'Decorative felt texture' }).check();
+  await page.getByRole('checkbox', { name: 'Soft grain over the page' }).check();
   await density.getByRole('button', { name: 'Compact' }).click();
   await expect(page.locator('.phone')).toHaveAttribute('data-motion', 'still');
   await expect(page.locator('.phone')).toHaveAttribute('data-texture', 'rich');

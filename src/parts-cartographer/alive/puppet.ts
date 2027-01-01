@@ -11,7 +11,9 @@ import { motionNow } from './motion';
 import { C } from './pack';
 import { motif, sfx } from './sound';
 
-export interface PuppetParts { root: HTMLElement; rig: HTMLElement; card: HTMLButtonElement; ground: HTMLElement; back: HTMLCanvasElement; guest: HTMLElement | null }
+/** The character itself (cosmos/live.ts): the puppet tells it what to show, and moves it about. */
+export interface Actor { show(pose: Pose): void; hold(on: boolean): void; face(x: number, y?: number): void; swing(): void }
+export interface PuppetParts { actor: Actor; root: HTMLElement; rig: HTMLElement; card: HTMLButtonElement; ground: HTMLElement; back: HTMLCanvasElement; guest: HTMLElement | null }
 const HOLD = 480;
 const AGAIN = 6; // seconds in which another tap continues the last
 const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
@@ -58,7 +60,7 @@ export class Puppet {
     };
     on(root, 'pointerenter', (event: PointerEvent) => this.near(event));
     on(root, 'pointermove', (event: PointerEvent) => this.over(event), { passive: true });
-    on(root, 'pointerleave', () => { this.lean.to = 0; this.strokeAt = null; this.strokeWay = 0; this.wake(); });
+    on(root, 'pointerleave', () => { this.lean.to = 0; this.el.actor.face(0); this.strokeAt = null; this.strokeWay = 0; this.wake(); });
     on(card, 'pointerdown', (event: PointerEvent) => this.down(event));
     on(card, 'pointermove', (event: PointerEvent) => this.drag(event));
     on(card, 'pointerup', () => this.release(true));
@@ -89,11 +91,9 @@ export class Puppet {
   dispose(): void { this.gone = true; this.act += 1; this.hugging = false; for (const undo of this.undo) undo(); dropLayer(this.layer); }
 
   /* ---------- what it can show ---------- */
-  private has = (pose: Pose) => this.el.card.querySelector(`[data-pose="${pose}"]`) !== null;
   private show(pose: Pose): void {
-    const next = this.has(pose) ? pose : 'idle';
-    for (const face of this.el.card.querySelectorAll<HTMLElement>('[data-pose]')) face.classList.toggle('on', face.dataset.pose === next);
-    this.el.root.dataset.pose = next;
+    this.el.actor.show(pose);
+    this.el.root.dataset.pose = pose;
   }
   private say(act: string, moment?: Moment): void { this.el.root.dataset.act = act; if (moment) this.tell(moment); }
   /** A point beside the character, in halves of its own size, in page pixels. */
@@ -117,7 +117,9 @@ export class Puppet {
   private over(event: PointerEvent): void {
     if (event.pointerType === 'touch' || motionNow() === 'still') return;
     const box = this.el.rig.getBoundingClientRect();
-    this.lean.to = clamp((event.clientX - box.left - box.width / 2) / (box.width / 2), -1.5, 1.5) * 2;
+    const side = clamp((event.clientX - box.left - box.width / 2) / (box.width / 2), -1.5, 1.5);
+    this.lean.to = side * 2;
+    if (!this.pulling) this.el.actor.face(side / 1.5, clamp((box.top + box.height * 0.5 - event.clientY) / box.height, -1, 1));
     this.wake();
     if (event.buttons || this.hugging) { this.strokeAt = null; return; }
     // A stroke: a slow hand going to and fro over it, with no button pressed.
@@ -169,6 +171,7 @@ export class Puppet {
     }
     const give = 0.62 / (1 + d / 150); // the further, the more it resists
     this.pullX.to = dx * give; this.pullY.to = dy * give;
+    this.el.actor.face(clamp(dx / 110, -1.2, 1.2), clamp(-dy / 160, -1, 1));
     this.wake();
   }
   private release(byHand: boolean): void {
@@ -178,6 +181,7 @@ export class Puppet {
     if (this.pulling) {
       this.pulling = false;
       this.pullX.to = this.pullY.to = 0;
+      this.el.actor.face(0);
       if (byHand) this.ignoreClick();
       sfx.boing();
       this.beats([[380, () => this.settle()]]);
@@ -193,6 +197,7 @@ export class Puppet {
     this.hugs = 0;
     this.act += 1;
     this.show('happy');
+    this.el.actor.hold(true);
     this.say('hug', 'hug');
     found(`hug:${this.kind}`);
     this.kick(() => { this.squash.to = 0.87; });
@@ -210,6 +215,7 @@ export class Puppet {
   }
   private letGo(byHand: boolean): void {
     this.hugging = false;
+    this.el.actor.hold(false);
     if (byHand) this.ignoreClick();
     const top = this.at(0, -0.95); const u = top.w / 190;
     this.kick(() => { this.pop.x = 0.92; this.tilt.v = 46; });
@@ -250,7 +256,7 @@ export class Puppet {
         return 640;
       case 'explorer':
         this.beats([[0, () => { this.show('ready'); this.say('act', 'start'); this.kick(() => { this.squash.to = 0.8; }); }],
-          [300, () => { this.show('bright'); this.say('act', 'top'); this.kick(() => { this.squash.to = 1; this.squash.x = 1.16; }); this.jump(560); const g = p(0, 0.8); const s = p(0.5, -0.62); mark.streaks(g.x, g.y, { n: 6, size: 30 * u, spread: g.w * 0.62, layer: this.layer }); mark.stars(s.x, s.y, { n: 5, size: 9 * u, far: 58 * u, dir: -1.1, arc: 2.2, fall: 80 * u, life: 0.85 }); }], end(2000)]);
+          [300, () => { this.show('bright'); this.el.actor.swing(); this.say('act', 'top'); this.kick(() => { this.squash.to = 1; this.squash.x = 1.16; }); this.jump(560); const g = p(0, 0.8); const s = p(0.5, -0.62); mark.streaks(g.x, g.y, { n: 6, size: 30 * u, spread: g.w * 0.62, layer: this.layer }); mark.stars(s.x, s.y, { n: 5, size: 9 * u, far: 58 * u, dir: -1.1, arc: 2.2, fall: 80 * u, life: 0.85 }); }], end(2000)]);
         return 950;
       case 'planner':
         this.beats([[0, () => { this.show('aim'); this.say('act', 'start'); this.kick(() => { this.squash.x = 1.08; this.tilt.v = -44; }); }],
@@ -305,7 +311,7 @@ export class Puppet {
 
   /* ---------- by itself, when the director asks; each returns whether it did anything ---------- */
   blink(): boolean {
-    if (this.busy || motionNow() !== 'lively' || this.rest !== 'idle' || !this.has('blink')) return false;
+    if (this.busy || motionNow() !== 'lively' || this.rest !== 'idle') return false;
     this.show('blink');
     later(130, () => { if (this.el.root.dataset.pose === 'blink' && !this.stroking) this.show(this.rest); });
     return true;

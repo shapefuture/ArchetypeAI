@@ -2,7 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useApp } from '../app.jsx';
 import { Character } from '../pal/Character.tsx';
 import { PartStage, StudioTabs } from './editor-kit.jsx';
-import { SEED_PARTS, FAMILY_LABELS, randomTraits, pid, SHAPES, withCharacterSeed } from '../pal/traits.ts';
+import { FAMILY_LABELS, randomTraits, pid } from '../pal/traits.ts';
 import { Crest, familyColor, Sheet, Seg } from '../ui/ui.jsx';
 import { t as tr, PART_COPY } from '../i18n/strings.ts';
 import { myAppointments, setAppointmentStatus, appointmentDisplayTime } from '../core/booking.ts';
@@ -33,6 +33,9 @@ import { PartsWheel } from '../ui/parts-wheel.jsx';
 import { glint, pair, saved } from '../alive/moments.ts';
 import { sfx } from '../alive/sound.ts';
 import { AliveFace, AlivePart } from '../ui/alive-part.jsx';
+import { WhyItLooksSo } from '../ui/why-looks.jsx';
+import { worldOf } from '../cosmos/who.ts';
+import { randomWorld } from '../cosmos/world.ts';
 
 /* ═══════════ Cabinet ═══════════ */
 export function Cabinet() {
@@ -223,7 +226,7 @@ export function Cabinet() {
               <span className="pc-fam" style={{ background: familyColor(p.family) }}>
                 {FAMILY_LABELS[p.family].icon}
               </span>
-              <div className="pc-art"><AliveFace traits={p.traits} lite showShadow={false} /></div>
+              <div className="pc-art"><AliveFace part={p} lite showShadow={false} /></div>
               <div className="pc-name">{p.name}</div>
               <div className="pc-role">{p.role}</div>
               {energyKnown(p) ? <div className="energy-strip"><i style={{ width: `${p.energy}%`, background: familyColor(p.family) }} /></div> : null}
@@ -361,6 +364,7 @@ export function PartSheet({ id }) {
         <Crest family={p.family} size={26} />
         <div className="chip" style={{ fontSize: 12 }}>⚡ {energyText(p, lang)}</div>
       </div>
+      <WhyItLooksSo part={p} />
 
       <div className="card flat mt16" style={{ background: 'var(--surface)' }}>
         <div className="kicker">{t('role')}</div>
@@ -407,8 +411,10 @@ function archetypeForFamily(part, family) {
 
 export function PartEditor({ part }) {
   const { t, lang, parts, setParts, setSheet, toast } = useApp();
-  // Freeze a legacy record's current seed on open, so editing one trait keeps the same sewn character.
-  const [draft, setDraft] = useState(() => ({ ...part, traits: withCharacterSeed(part.traits) }));
+  const [draft, setDraft] = useState(part);
+  // The character is saved with the part only once the person changes it. Until then it is the one the part's name gives it.
+  const world = worldOf(draft);
+  const dress = (next) => setDraft((d) => ({ ...d, traits: { ...d.traits, world: next } }));
   const nameId = useId();
   const familyId = useId();
   const patch = (p) => setDraft((d) => ({ ...d, ...p }));
@@ -416,7 +422,7 @@ export function PartEditor({ part }) {
   const [past, setPast] = useState([]);
   const shuffle = () => {
     setPast((looks) => [...looks, draft.traits]);
-    patch({ traits: { ...randomTraits(draft.family), color: draft.traits.color } });
+    dress(randomWorld(draft.family));
   };
   const undo = () => { patch({ traits: past.at(-1) }); setPast((looks) => looks.slice(0, -1)); };
   const commit = () => {
@@ -434,7 +440,7 @@ export function PartEditor({ part }) {
         <div className="field grow"><label htmlFor={familyId}>{t('familyLabel')}</label>
           {/* A family moves the part to its archetype cluster and node size, so the map and the cluster filter agree. */}
           <select id={familyId} className="drop" value={draft.family}
-            onChange={(e) => patch({ family: e.target.value, traits: { ...draft.traits, color: familyColor(e.target.value) }, archetype: archetypeForFamily(draft, e.target.value) })}>
+            onChange={(e) => patch({ family: e.target.value, archetype: archetypeForFamily(draft, e.target.value) })}>
             {['manager', 'firefighter', 'exile', 'resource'].map((f) => (
               <option key={f} value={f}>{FAMILY_LABELS[f].icon} {FAMILY_LABELS[f][lang]}</option>
             ))}
@@ -442,7 +448,7 @@ export function PartEditor({ part }) {
         </div>
       </div>
 
-      <div className="studio-look"><StudioTabs traits={draft.traits} onChange={(tr2) => patch({ traits: { ...draft.traits, ...tr2 } })} /></div>
+      <div className="studio-look"><StudioTabs part={draft} world={world} onChange={dress} /></div>
 
       <div className="studio-history"><PartVersionHistory partId={draft.id} text={draft.name} lang={lang} onRestore={(text) => patch({ name: text })} /></div>
 
@@ -510,8 +516,8 @@ export function Chemistry({ from }) {
           return (
             <button key={p.id} className={`part-card t-${p.family} ${on ? 'on' : ''}`} aria-pressed={on}
               onClick={() => toggle(p.id)}>
-              <div className="pc-art" style={{ height: 88 }}>
-                <Character traits={p.traits} lite showShadow={false} />
+              <div className="pc-art small">
+                <Character part={p} lite showShadow={false} />
               </div>
               <div className="pc-name" style={{ fontSize: 13.5 }}>{on ? '✓ ' : ''}{p.name}</div>
             </button>
@@ -526,7 +532,7 @@ export function Chemistry({ from }) {
       {result && (
         <div className="card frame mt16" ref={outcome}>
           <div className="pair" aria-hidden="true">
-            {sel.map((id) => parts.find((p) => p.id === id)).filter(Boolean).map((p) => <span key={p.id} className={`t-${p.family}`}><Character traits={p.traits} lite showShadow={false} /></span>)}
+            {sel.map((id) => parts.find((p) => p.id === id)).filter(Boolean).map((p) => <span key={p.id} className={`t-${p.family}`}><Character part={p} lite showShadow={false} /></span>)}
           </div>
           <div className="row">
             <div className="grow">

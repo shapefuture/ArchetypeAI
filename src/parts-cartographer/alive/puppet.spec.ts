@@ -7,10 +7,11 @@ import { Puppet } from './puppet';
 const run = (seconds: number) => { for (let i = 0; i < seconds * 60; i += 1) advance(1 / 60); };
 let puppet: Puppet;
 const tell = vi.fn();
+const actor = { show: vi.fn(), hold: vi.fn(), face: vi.fn(), swing: vi.fn() };
 const part = <T extends HTMLElement>(name: string) => document.querySelector<T>(`.${name}`)!;
 const make = (kind: Kind, motion = 'gentle') => {
-  document.body.innerHTML = `<div class="phone" data-motion="${motion}"><div class="root" data-act="rest"><canvas class="back"></canvas><div class="rig"><i class="ground"></i><button class="card"><img data-pose="idle"><img data-pose="happy"></button></div></div></div>`;
-  puppet = new Puppet({ root: part('root'), rig: part('rig'), card: part('card'), ground: part('ground'), back: part('back'), guest: null }, kind, tell, 'soother');
+  document.body.innerHTML = `<div class="phone" data-motion="${motion}"><div class="root" data-act="rest"><canvas class="back"></canvas><div class="rig"><i class="ground"></i><button class="card"></button></div></div></div>`;
+  puppet = new Puppet({ root: part('root'), rig: part('rig'), card: part('card'), ground: part('ground'), back: part('back'), guest: null, actor }, kind, tell, 'soother');
 };
 const said = () => tell.mock.calls.map(([moment]) => moment);
 beforeEach(() => { vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null); vi.stubGlobal('matchMedia', () => ({ matches: false })); lab.pause(true); localStorage.clear(); tell.mockClear(); });
@@ -39,10 +40,13 @@ describe('a puppet', () => {
       part('card').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
       run(0.6);
       expect(part('root').dataset.act).toBe('hug');
+      expect(actor.hold).toHaveBeenLastCalledWith(true);
       expect(said()).toEqual(['start', 'top', 'hug']);
       part('card').dispatchEvent(new Event(loss));
       run(4);
       expect(part('root').dataset).toMatchObject({ act: 'rest', pose: 'idle' });
+      expect(actor.hold, 'nobody is left held').toHaveBeenLastCalledWith(false);
+      expect(actor.show).toHaveBeenLastCalledWith('idle');
       expect(atRest()).toBe(true);
       puppet.dispose();
     }

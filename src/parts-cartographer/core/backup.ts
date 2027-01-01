@@ -6,6 +6,7 @@ import { KEYS } from './local-store';
 import { validClinicalScore, validProfile } from './profile-contract';
 import { DESCENT_DRAFT_KEY, LEGACY_DESCENT_DRAFT_KEY, isDescentDraft } from './assessment-draft';
 import { sanitizeLegacyAiAnalysis } from './legacy-ai-analysis';
+import { isWorld } from '../cosmos/world';
 import { SHAPES, EYES, MOUTHS, HEADS, FACES, type Part } from '../pal/traits';
 import { readGoalRecord } from '../elevation/e01-goal';
 import { ladderRung } from '../../shared/core/data/exercises';
@@ -72,6 +73,7 @@ export function validMapParts(value: unknown): value is Part[] {
     ids.add(part.id);
     const traits = part.traits;
     if (traits.characterSeed !== undefined && (!Number.isInteger(traits.characterSeed) || traits.characterSeed < 0 || traits.characterSeed > 0xffffffff)) return false;
+    if (traits.world !== undefined && !isWorld(traits.world)) return false;
     return SHAPES.includes(traits.shape) && EYES.includes(traits.eyes) && MOUTHS.includes(traits.mouth)
       && HEADS.includes(traits.head) && FACES.includes(traits.face) && /^#[a-f0-9]{3,8}$/i.test(traits.color)
       && (!part.archetype || object(part.archetype) && Array.isArray(part.archetype.coordinates)

@@ -38,7 +38,7 @@ export function Loading() {
     <div className="screen" style={{ alignItems: 'center', justifyContent: 'center', display: 'flex' }}>
       <div style={{ width: 250, textAlign: 'center' }}>
         <div style={{ width: 130, margin: '0 auto' }} className="animate-float">
-          <Character traits={(SEED_PARTS.find((x) => x.id === 'seed-self') ?? SEED_PARTS[0]).traits} lite showShadow={false} />
+          <Character part={SEED_PARTS.find((x) => x.id === 'seed-self') ?? SEED_PARTS[0]} lite showShadow={false} />
         </div>
         <div className="brand-mark mt12">PARTS<span className="dot-y">.</span></div>
         <div className="faint" style={{ fontFamily: 'var(--font-round)', fontSize: 12.5, letterSpacing: '.2em', textTransform: 'uppercase', marginTop: 4 }}>
@@ -64,9 +64,9 @@ export function Onboarding() {
   const { t, go, setDockTab } = useApp();
   const [i, setI] = useState(0);
   const slides = [
-    { t: t('ob1t'), b: t('ob1b'), traits: SEED_PARTS[0].traits, family: 'manager' },
-    { t: t('ob2t'), b: t('ob2b'), traits: SEED_PARTS[8].traits, family: 'exile' },
-    { t: t('ob3t'), b: t('ob3b'), traits: SEED_PARTS[12].traits, family: 'resource' },
+    { t: t('ob1t'), b: t('ob1b'), part: SEED_PARTS[0], family: 'manager' },
+    { t: t('ob2t'), b: t('ob2b'), part: SEED_PARTS[8], family: 'exile' },
+    { t: t('ob3t'), b: t('ob3b'), part: SEED_PARTS[12], family: 'resource' },
   ];
   const s = slides[i];
   // Every exit, including Skip, lands on the Base tab where all three routes are offered side by side.
@@ -89,7 +89,7 @@ export function Onboarding() {
           border: '1.5px solid var(--outline)',
           display: 'grid', placeItems: 'center',
         }}>
-          <div className="slide-guest" key={i}><div className="animate-idle"><Character traits={s.traits} lite showShadow={false} /></div></div>
+          <div className="slide-guest" key={i}><div className="animate-idle"><Character part={s.part} lite showShadow={false} /></div></div>
           <div style={{ position: 'absolute', bottom: 14, left: 18, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13, color: '#1A1A1A', background: 'var(--yolk)', padding: '6px 13px', borderRadius: 999, border: '1.5px solid var(--outline)' }}>
             {t(['obK1', 'obK2', 'obK3'][i])}
           </div>
@@ -192,7 +192,7 @@ function BaseTab() {
               </button>
             </div>
             <div style={{ width: 92, flex: '0 0 92px' }} className="animate-idle">
-              <Character traits={SEED_PARTS[12].traits} lite showShadow={false} />
+              <Character part={SEED_PARTS[12]} lite showShadow={false} />
             </div>
           </div>
         </div>
@@ -251,7 +251,7 @@ function BaseTab() {
             <button key={p.id} className="card flat press" style={{ flex: '0 0 108px', padding: 10, textAlign: 'center' }}
               onClick={() => setSheet({ type: 'part', id: p.id })}>
               <div style={{ height: 64, display: 'grid', placeItems: 'center' }}>
-                <div style={{ width: 58 }}><Character traits={p.traits} lite showShadow={false} /></div>
+                <div style={{ width: 58 }}><Character part={p} lite showShadow={false} /></div>
               </div>
               <div style={{ fontFamily: 'var(--font-round)', fontWeight: 600, fontSize: 13, marginTop: 4 }}>{p.name}</div>
               {example
@@ -400,7 +400,7 @@ function YouTab() {
 
       <div className="card row">
         <div style={{ width: 64, flex: '0 0 64px' }} className="animate-idle">
-          <Character traits={SEED_PARTS[12].traits} lite showShadow={false} />
+          <Character part={SEED_PARTS[12]} lite showShadow={false} />
         </div>
         <div className="grow">
           <div style={{ fontWeight: 900, fontSize: 17 }}>{user?.email ?? t('anon')}</div>

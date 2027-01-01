@@ -210,7 +210,7 @@ export function Assessment() {
 
           <div className="center mt16" style={{ padding: 6 }}>
             <div style={{ width: 92, margin: '0 auto' }} className="animate-idle">
-              <Character traits={current.traits} />
+              <Character part={current} />
             </div>
             <div className="h2" style={{ fontSize: 21, marginTop: 8 }}>{current.name}</div>
             <span className="chip mt8" style={{ background: familyColor(current.family), color: '#16161c', borderColor: 'transparent' }}>
@@ -352,7 +352,7 @@ export function Descent() {
   const prof = profile ?? window.__lastProfile ?? null;
   const ranked = prof?.parts ?? parts;
   const current = ranked[0];
-  const curTraits = parts.find((p) => p.id === current?.id)?.traits ?? parts[0]?.traits;
+  const shown = parts.find((p) => p.id === current?.id) ?? parts[0];
 
   const cycle = () => {
     setLayer((l) => (l + 1) % 4);
@@ -396,7 +396,7 @@ export function Descent() {
 
         <div className="card mt16 center" style={{ padding: 16 }}>
           <div style={{ width: 86, margin: '0 auto' }} className="animate-idle">
-            {curTraits && <Character traits={curTraits} />}
+            {shown && <Character part={shown} />}
           </div>
           <div className="h2" style={{ fontSize: 20, marginTop: 8 }}>{current?.name}</div>
           <div className="kicker" style={{ color: familyColor(current?.family ?? 'manager') }}>
@@ -488,7 +488,7 @@ export function QuickResults() {
   const isSample = isSampleProfile(prof);
   let hist = [];
   try { hist = (store.history(KEYS.history) ?? []).filter(Boolean); } catch { hist = []; }
-  const traitsOf = (id) => parts.find((p) => p.id === id)?.traits;
+  const partOf = (id) => parts.find((p) => p.id === id);
   const domFam = ['manager', 'firefighter', 'exile'].map((f) => {
     const rows = prof.parts.filter((p) => p.family === f);
     return [f, rows.length ? rows.reduce((s, p) => s + p.energy, 0) / rows.length : 0];
@@ -592,8 +592,8 @@ export function QuickResults() {
               <div key={p.id} className="part-card" onClick={() => setSheet({ type: 'part', id: p.id })}>
                 <span className="pc-fam" style={{ background: familyColor(p.family) }}>{FAMILY_LABELS[p.family].icon}</span>
                 <div className="pc-art">
-                  {traitsOf(p.id)
-                    ? <Character traits={traitsOf(p.id)} lite showShadow={false} />
+                  {partOf(p.id)
+                    ? <Character part={partOf(p.id)} lite showShadow={false} />
                     : <span style={{ fontSize: 30, lineHeight: '70px' }}>{FAMILY_LABELS[p.family].icon}</span>}
                 </div>
                 <div className="pc-name">{lang === 'ru' ? p.nameRu ?? p.name : p.nameEn ?? p.name}</div>

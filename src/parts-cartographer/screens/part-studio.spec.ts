@@ -6,6 +6,8 @@ const appMock = vi.hoisted(() => ({ current: null as null | Record<string, any> 
 vi.mock('../app.jsx', () => ({ useApp: () => appMock.current }));
 
 import { PartEditor } from './cabinet.jsx';
+import { worldOf } from '../cosmos/who';
+import { isWorld } from '../cosmos/world';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root; let host: HTMLDivElement; let setParts: ReturnType<typeof vi.fn>;
@@ -25,33 +27,36 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove(); localStorage.clear(); });
 
 describe('part studio', () => {
-  it('shows one group of controls at a time, and a change in each group is saved', () => {
-    expect(named('Heart')).toBeTruthy();
-    expect(named('Azure'), 'colours wait on their own tab').toBeUndefined();
-    click('Heart'); click('stColour'); click('Azure');
-    const tab = host.querySelectorAll<HTMLButtonElement>('[role=tab]');
-    act(() => tab[2].click());
-    click('Wink'); click('stDetail'); click('Moon crest');
-    expect(saved().traits).toEqual({ ...PART.traits, shape: 'heart', color: '#3B9BFF', eyes: 'wink', head: 'beret' });
+  it('shows one group of choices at a time, and a change in each group is saved with the old looks left as they were', () => {
+    expect(named('world_star')).toBeTruthy();
+    expect(named('dye_7'), 'colours wait on their own tab').toBeUndefined();
+    click('world_star');
+    click('stMood'); click('mood_brave'); click('stWear'); click('wear_crown'); click('stColour'); click('dye_7'); click('badge_heart');
+    expect(saved().traits).toEqual({ ...PART.traits, world: { ...worldOf(PART as never), kind: 'star', pattern: 'plain', mood: 'brave', head: 'crown', dye: 7, badge: 'heart' } });
+  });
+
+  it('saves a new name without fixing the looks', () => {
+    act(() => { const field = host.querySelector('input')!; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, 'Judge'); field.dispatchEvent(new Event('input', { bubbles: true })); });
+    expect(saved()).toEqual({ ...PART, name: 'Judge' });
   });
 
   it('moves between tabs with the arrow keys and wraps at the ends', () => {
     const list = host.querySelector('[role=tablist]')!;
     const press = (key: string) => act(() => { list.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); });
     press('ArrowLeft');
-    expect(document.activeElement!.textContent).toBe('stDetail');
+    expect(document.activeElement!.textContent).toBe('stNow');
     expect(document.activeElement!.getAttribute('aria-selected')).toBe('true');
     press('ArrowRight');
-    expect(document.activeElement!.textContent).toBe('stShape');
+    expect(document.activeElement!.textContent).toBe('stWho');
   });
 
-  it('shuffles the look but keeps the colour, and undo returns each earlier look', () => {
+  it('shuffles the whole character, and undo returns each earlier one', () => {
     expect(named('stUndo')).toBeUndefined();
-    click('stShuffle'); click('stShuffle');
-    const shuffled = saved().traits;
-    expect(shuffled.color).toBe(PART.traits.color);
-    expect(shuffled.characterSeed).not.toBe(PART.traits.characterSeed);
-    click('stUndo'); click('stUndo');
+    click('stShuffle'); const first = saved().traits.world;
+    expect(isWorld(first)).toBe(true);
+    click('stShuffle'); click('stUndo');
+    expect(saved().traits.world).toEqual(first);
+    click('stUndo');
     expect(named('stUndo')).toBeUndefined();
     expect(saved().traits).toEqual(PART.traits);
   });

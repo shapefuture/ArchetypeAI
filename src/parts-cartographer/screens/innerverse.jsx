@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { presentationFor } from '../services/universe-3plus1.ts';
 import { useApp } from '../app.jsx';
 import { Character } from '../pal/Character.tsx';
+import { fromFelt } from '../cosmos/world.ts';
 import { FAMILY_LABELS, randomTraits, pid, SHAPES, EYES, MOUTHS, HEADS, FACES } from '../pal/traits.ts';
 import { familyColor, Crest, Seg, Bars } from '../ui/ui.jsx';
 import { t as tr, UNIVERSE_DIMENSIONS_COPY } from '../i18n/strings.ts';
@@ -338,7 +339,7 @@ export function Innerverse() {
               if (!p) return null;
               return (
                 <div key={id} className="grow center">
-                  <div style={{ width: 56, margin: '0 auto' }}><Character traits={p.traits} lite showShadow={false} /></div>
+                  <div style={{ width: 56, margin: '0 auto' }}><Character part={p} lite showShadow={false} /></div>
                   <div style={{ fontWeight: 900, fontSize: 13 }}>{p.name}</div>
                   <div className="faint" style={{ fontSize: 11, fontWeight: 800 }}>⚡{energyText(p, lang)} · {FAMILY_LABELS[p.family][lang]}</div>
                 </div>
@@ -470,6 +471,8 @@ function ArchetypeStudio({ initialIdea = '', onClose, onCreate }) {
         bow: typeof model.bow === 'boolean' ? model.bow : baseTraits.bow,
         cheeks: typeof model.cheeks === 'boolean' ? model.cheeks : baseTraits.cheeks,
       } : baseTraits;
+      // What the model described becomes the nearest world. Without a description the character is made up here.
+      if (SHAPES.includes(model?.shape)) traits.world = fromFelt(traits);
       const nm = (model?.title || model?.name || line.split(/—|–|-|:/)[0] || idea).trim().slice(0, 24) || tr('sw24', lang);
       const desc = (model?.role || model?.description || idea).trim().slice(0, 90);
       setDraft({
@@ -510,7 +513,7 @@ function ArchetypeStudio({ initialIdea = '', onClose, onCreate }) {
         {draft && (
           <div className="card mt16 center" style={{ animation: 'screen-in .3s' }}>
             <div style={{ width: 96, margin: '0 auto' }} className="animate-idle">
-              <Character traits={draft.traits} />
+              <Character part={draft} />
             </div>
             <div className="h2" style={{ fontSize: 19, marginTop: 8 }}>{draft.name}</div>
             <div className="kicker" style={{ color: familyColor(draft.family) }}>{FAMILY_LABELS[draft.family][lang]}</div>

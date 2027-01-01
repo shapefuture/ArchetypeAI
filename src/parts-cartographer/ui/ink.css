@@ -5,14 +5,21 @@
 /* ---------- alive: characters that answer and come to rest (alive/) ---------- */
 canvas.alive-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 1000; }
 .alive-stage { position: relative; isolation: isolate; border: 1.5px solid var(--outline); border-radius: 26px; background: var(--tint); overflow: hidden; overflow: clip; }
+/* The stage is a clear night, in both themes: this is where the inner cosmos is. The family's colour glows behind. */
+.alive-stage { color: #F7F4EA; background:
+  radial-gradient(1.6px 1.6px at 11% 24%, #fff, transparent), radial-gradient(1.2px 1.2px at 26% 58%, #FFE9A8, transparent), radial-gradient(1.8px 1.8px at 84% 30%, #FFE9A8, transparent), radial-gradient(1.2px 1.2px at 67% 11%, #fff, transparent), radial-gradient(1.4px 1.4px at 92% 62%, #fff, transparent), radial-gradient(1.2px 1.2px at 6% 72%, #fff, transparent), radial-gradient(1.5px 1.5px at 43% 8%, #D9CCFF, transparent),
+  radial-gradient(46% 52% at 50% 42%, color-mix(in srgb, var(--family, #8B6CFF) 46%, transparent), transparent), radial-gradient(60% 50% at 88% 14%, #4B3F9E88, transparent), radial-gradient(70% 55% at 8% 92%, #6A3F8E66, transparent), linear-gradient(#171845, #2A2A6E); }
+.alive-stage.t-manager { --family: var(--f-manager); } .alive-stage.t-firefighter { --family: var(--f-firefighter); } .alive-stage.t-exile { --family: var(--f-exile); } .alive-stage.t-resource { --family: var(--f-resource); }
+.alive-stage .alive-ground { background: radial-gradient(closest-side, rgba(5, 4, 28, .5), transparent); }
+.alive-stage :is(.alive-line, .studio-name, .ibtn) { color: var(--text); } .alive-stage .alive-line:not(.said) { color: var(--text-dim); }
 .alive { position: relative; display: grid; justify-items: center; padding: 26px 16px 16px; }
 .alive-back { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 .alive-scene { position: relative; width: 100%; display: grid; justify-items: center; }
 .alive-rig { position: relative; width: var(--alive, 176px); aspect-ratio: 400 / 430; }
 .alive-ground { position: absolute; left: 17%; right: 17%; bottom: -3%; height: 9%; border-radius: 50%; background: rgba(26, 26, 26, .16); }
 .alive-card { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; cursor: pointer; transform-origin: 50% 96%; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; border-radius: 30%; }
-.alive-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; visibility: hidden; pointer-events: none; transform-origin: 0 0; }
-.alive-card img.on { visibility: visible; }
+.alive-view { position: absolute; left: 50%; bottom: -7.2%; width: 212%; aspect-ratio: 1.24; transform: translateX(-50%); pointer-events: none; }
+.character-wait { display: block; width: 62%; height: 54%; margin: 30% auto 0; border-radius: 48%; background: currentColor; opacity: .08; }
 /* The ring is on the stage and not on the body, which moves. */
 .alive-card:focus-visible { outline: none; }
 .alive-stage:has(.alive-card:focus-visible) { outline: 3px solid var(--focus, #3B9BFF); outline-offset: 2px; }
@@ -142,10 +149,16 @@ canvas.alive-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; poi
 [data-theme='dark'] .studio-tabs button::after { background: var(--yolk); }
 .studio-tabs button[aria-selected='true']::after { transform: none; }
 .studio-panel { padding-top: 16px; }
-.trait-btn { width: 52px; height: 52px; border-radius: 17px; padding: 7px; display: grid; place-items: center; background: var(--surface); border: 1.5px solid var(--line-strong); color: var(--text); transition: transform var(--spring), background-color .16s ease; }
-.trait-btn:active { transform: scale(.95); transition: transform var(--press); }
-.trait-btn.on { background: var(--yolk); color: #1A1A1A; border-color: var(--outline); box-shadow: 0 2px 0 var(--outline); }
-[data-theme='dark'] .trait-btn:not(.on) { background: #D9D6CC; color: #1A1A1A; }
+.try-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.try { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 5px 5px 9px; border-radius: 20px; background: var(--surface); border: 1.5px solid var(--line-strong); font-family: var(--font-round); font-size: 12.5px; font-weight: 600; line-height: 1.2; text-align: center; hyphens: auto; }
+.try-art { display: block; width: 100%; padding: 4px 8px 0; border-radius: 15px; background: linear-gradient(#1E1F57, #34347E); overflow: hidden; }
+.try.on { background: var(--yolk); color: #1A1A1A; border-color: var(--outline); box-shadow: 0 2px 0 var(--outline); }
+.world-h { font-family: var(--font-round); font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+.world-chip { min-height: 44px; padding: 0 16px; } .world-chip.on { background: var(--yolk); color: #1A1A1A; }
+.world-dial { margin-bottom: 14px; } .world-dial > label { font-family: var(--font-round); font-weight: 700; font-size: 15px; }
+.world-dial > div { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; min-height: 48px; font-size: 14px; font-weight: 600; } .world-dial input { width: 100%; min-height: 44px; }
+.why-looks { margin-top: 10px; } .why-looks > summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font-family: var(--font-round); font-weight: 600; font-size: 14px; color: var(--text-dim); cursor: pointer; }
+.why-looks ul { margin: 2px 0 6px; padding-left: 20px; display: grid; gap: 7px; font-size: 14px; font-weight: 500; color: var(--text-dim); }
 .swatch { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #1A1A1A; transition: transform var(--spring); }
 .swatch:active { transform: scale(.95); transition: transform var(--press); }
 .swatch.on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5.5px var(--text); }
@@ -185,8 +198,6 @@ canvas.alive-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; poi
 .part-card .pc-art > *, .ritual-part-art { transition: transform .5s cubic-bezier(.22, 1, .36, 1); }
 .studio-tools svg, .side-item svg { transition: transform .3s cubic-bezier(.22, 1, .36, 1); }
 /* A chosen piece tips a little, like the chosen goal in the prototype. */
-.trait-btn > * { transition: transform var(--spring); }
-.trait-btn.on > * { transform: rotate(-6deg) scale(1.08); }
 .swatch.on { transform: scale(1.06); }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

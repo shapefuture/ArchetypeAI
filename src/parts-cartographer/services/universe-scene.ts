@@ -1,9 +1,9 @@
-// The merged Felt Atelier supplies true stuffed-felt meshes, sewn patches and stitched seams.
+// Every node is the part's own plush world (cosmos/being.ts), the same one as on its card.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { Part } from '../pal/traits';
 import { sceneClockStep, type MotionMode } from '../core/sensory-preferences';
-import { feltGroup } from './felt-engine';
+import { worldGroup, type MapBeing } from './world-group';
 import { bindReducedMotionDamping } from './reduced-motion';
 import { ambience } from './ambience-gate';
 import {
@@ -100,8 +100,8 @@ type MapNode = {
   /** The "unknown" tag in the isolation view, present when this part has no value on the isolated axis (G31, G38). */
   unknownTag?: THREE.Sprite;
   unknownTagText?: string;
-  /** The sewn felt character, once it has loaded. */
-  felt?: THREE.Object3D;
+  /** The character, once it has loaded. */
+  being?: MapBeing;
 };
 let api: UniverseAPI | null = null;
 let dimensionalExpressions: UniverseDimensions = { ...ZERO_DIMENSIONS };
@@ -114,6 +114,7 @@ const GUIDE_LABEL_AT = 9;
 
 function disposeGroup(group: THREE.Object3D) {
   group.traverse((object: any) => {
+    if (object.userData.shared) return; // a character's own shapes and paint: MapBeing.dispose
     object.geometry?.dispose?.();
     const materials = Array.isArray(object.material) ? object.material : object.material ? [object.material] : [];
     materials.forEach((material: any) => { material.map?.dispose?.(); material.dispose?.(); });
@@ -143,12 +144,12 @@ const FOCUS_DISTANCE = 21;
 const GUIDE_LABEL_BASE_DISTANCE = 45;
 const GUIDE_LABEL_GROW_MAX = 1.6;
 /**
- * Display spreading of nearby parts. A felt character is about three units across, so parts closer than this
+ * Display spreading of nearby parts. A character is about three units across, so parts closer than this
  * overlap on screen; the default reach of 2 left piles of four or five characters hiding each other.
  */
 const LAYOUT_REACH = 3.2;
 const LAYOUT_SPACING = 3;
-/** How wide a sewn character is at scale 1, in map units. */
+/** How wide a character is at scale 1, in map units. */
 const CHARACTER_WIDTH = 3.3;
 /** How large a part is drawn: its archetype's size and how prominent it is. */
 const nodeScale = (part: Part): number => (part.archetype?.size ?? 0.8) / 0.8 * (0.6 + (part.archetype?.prominence ?? 40) / 100);
@@ -194,7 +195,8 @@ export function initUniverse(host: HTMLElement, isDark: boolean, initialMotionMo
 
   const scene = new THREE.Scene();
   // The fog colour is the middle of the page gradient behind the transparent canvas, so far parts sink into it.
-  scene.fog = new THREE.FogExp2(isDark ? 0x0d0b1a : 0xe6e1f2, FOG_DENSITY);
+  const space = isDark ? 0x0d0b1a : 0xe6e1f2;
+  scene.fog = new THREE.FogExp2(space, FOG_DENSITY);
   const camera = new THREE.PerspectiveCamera(CAMERA_FOV, host.clientWidth / Math.max(host.clientHeight, 1), 0.1, 500);
   camera.position.set(...homePosition(camera.aspect));
   renderer.xr.enabled = true;
@@ -254,7 +256,7 @@ export function initUniverse(host: HTMLElement, isDark: boolean, initialMotionMo
   let disposed = false;
   function clearParts() {
     buildVersion++;
-    for (const node of nodes) { partGroup.remove(node.group); disposeGroup(node.group); }
+    for (const node of nodes) { node.being?.dispose(); partGroup.remove(node.group); disposeGroup(node.group); }
     nodes.length = 0; meshes.length = 0;
   }
 
@@ -477,15 +479,15 @@ export function initUniverse(host: HTMLElement, isDark: boolean, initialMotionMo
         halo,
       };
       nodes.push(node);
-      void feltGroup(part).then((felt) => {
-        if (disposed || version !== buildVersion || group.parent !== partGroup) { disposeGroup(felt); return; }
-        felt.scale.multiplyScalar(3.2);
-        felt.rotation.set(-.12, -.18, -.025);
-        group.add(felt);
-        node.felt = felt;
-        felt.traverse((object: any) => { if (object.isMesh) meshes.push(object); });
-        renderer.domElement.dataset.feltCharacters = String(nodes.filter((entry) => entry.felt).length);
-      }).catch((error) => { if (!disposed) console.warn('Felt character could not be sewn', error); });
+      void worldGroup(part).then((being) => {
+        if (disposed || version !== buildVersion || group.parent !== partGroup) { being.dispose(); return; }
+        being.group.scale.setScalar(1.95);
+        being.lookAt(camera.position.x, camera.position.y, camera.position.z, 1);
+        group.add(being.group);
+        node.being = being;
+        meshes.push(being.target);
+        renderer.domElement.dataset.characters = String(nodes.filter((entry) => entry.being).length);
+      }).catch((error) => { if (!disposed) console.warn('A character could not be made', error); });
 
     });
     relayout();
@@ -549,15 +551,10 @@ export function initUniverse(host: HTMLElement, isDark: boolean, initialMotionMo
       const selected = node.part.id === selectedId;
       const scale = nodeScale(node.part) * (selected ? 1.15 : 1);
       node.group.scale.setScalar(scale);
-      node.group.traverse((object: any) => {
-        if (!object.isMesh || object.userData.halo) return;
-        const materials = Array.isArray(object.material) ? object.material : [object.material];
-        for (const material of materials) {
-          material.transparent = true;
-          material.opacity = selected ? 1 : (.45 + affinity * .55) * (node.ghost ? GHOST_FACTOR : 1);
-          if ('emissiveIntensity' in material) material.emissiveIntensity = selected ? .25 : affinity * .1;
-        }
-      });
+      // Wool is never see-through: what is less near to the chosen axes, or not placed by the person, sinks into the space round it.
+      // Their backs are plain wool: wherever the map is turned, they look at the person.
+      node.being?.lookAt(camera.position.x, camera.position.y, camera.position.z, motionMode === 'still' || motion?.matches ? 1 : .08);
+      node.being?.distance(space, selected ? 1 : (.74 + affinity * .26) * (node.ghost ? GHOST_FACTOR : 1));
     });
     for (const thread of threads) {
       const flow = LINK_FLOW[thread.link.kind];

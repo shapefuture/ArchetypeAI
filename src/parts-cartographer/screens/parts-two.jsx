@@ -525,7 +525,7 @@ function ResultBody({ T, tx, locale, result }) {
           const name = part.kind === 'protector' ? tx(MEMBER_COPY[part.member].name) : part.kind === 'exile' ? tx(EXILE_COPY[part.exile].name) : tx(CAPACITY_COPY[part.capacity].name);
           return (
             <li key={part.key} className={`card p2-part t-${face(part.key).family}`}>
-              <span className="p2-face" aria-hidden="true"><Character traits={face(part.key).traits} lite showShadow={false} /></span>
+              <span className="p2-face" aria-hidden="true"><Character part={face(part.key)} lite showShadow={false} /></span>
               <strong>{name}</strong>
               <p className="sub">
                 {part.kind === 'protector' ? `${part.timing ? tx(TIMING_COPY[part.timing]) : tx(UI_COPY.timingUnknown)} · ${tx(FAMILY_COPY[part.family])}` : part.kind === 'exile' ? tx(EXILE_COPY[part.exile].feeling) : ''}

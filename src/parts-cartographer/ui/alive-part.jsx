@@ -1,105 +1,98 @@
 import React, { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { useApp } from '../app.jsx';
 import { later } from '../alive/clock.ts';
-import { CAST, kindOf, lineFor, poseTraits } from '../alive/cast.ts';
+import { CAST, kindOf, lineFor } from '../alive/cast.ts';
 import { enrol } from '../alive/director.ts';
 import { move } from '../alive/body.ts';
 import { motionNow } from '../alive/motion.ts';
 import { Puppet } from '../alive/puppet.ts';
 import { speak } from '../alive/sound.ts';
+import { partName, useMapLinks } from '../core/use-part-links.ts';
+import { glowOf, worldOf } from '../cosmos/who.ts';
 import { Character } from '../pal/Character.tsx';
 
-const sew = (traits) => import('../services/felt-engine').then(({ feltThumbnail }) => feltThumbnail(traits));
-
 /**
- * How to place a picture so that the body itself stands on the ground and fills the stage: felt pictures have empty
- * margins, wide ones more than tall ones. Every pose has the same body, so one answer serves them all.
+ * Stands in for the character until its 3D has loaded, and passes everything on once it has: a touch that comes first is
+ * answered in words at once, and the face follows.
  */
-async function fitOf(src) {
-  const img = new Image();
-  img.src = src;
-  await img.decode();
-  const w = 80; const h = 86;
-  const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
-  const g = canvas.getContext('2d', { willReadFrequently: true });
-  const k = Math.min(w / img.naturalWidth, h / img.naturalHeight);
-  g.drawImage(img, (w - img.naturalWidth * k) / 2, (h - img.naturalHeight * k) / 2, img.naturalWidth * k, img.naturalHeight * k);
-  const { data } = g.getImageData(0, 0, w, h);
-  let left = w; let right = 0; let top = h; let bottom = 0;
-  for (let i = 3, n = 0; i < data.length; i += 4, n += 1) {
-    if (data[i] < 90) continue;
-    const x = n % w; const y = Math.floor(n / w);
-    left = Math.min(left, x); right = Math.max(right, x + 1); top = Math.min(top, y); bottom = Math.max(bottom, y + 1);
-  }
-  if (right <= left) return '';
-  const size = Math.min(1.35, (0.98 * w) / (right - left), (0.95 * h) / (bottom - top));
-  return `translate(${(50 - (size * (left + right) * 50) / w).toFixed(2)}%, ${(97 - (size * bottom * 100) / h).toFixed(2)}%) scale(${size.toFixed(3)})`;
-}
-
-/** The pictures of a character's poses, as they are sewn: its own face first, then the blink, then the act's faces. */
-function usePoses(traits, kind) {
-  const key = JSON.stringify(traits);
-  const [faces, setFaces] = useState({ key: '', own: {} });
-  useEffect(() => {
-    let over = false;
-    let fit = '';
-    const keep = (pose, src) => { if (!over) setFaces((all) => ({ key, fit, own: { ...(all.key === key ? all.own : {}), [pose]: src } })); };
-    // The character's own face uses the plain traits, which the wardrobe has sewn already.
-    sew(traits).then(async (src) => {
-      fit = await fitOf(src).catch(() => '');
-      keep('idle', src);
-      for (const pose of new Set(['blink', 'startled', ...CAST[kind].poses])) { if (over) return; keep(pose, await sew(poseTraits(traits, pose))); }
-    }).catch(() => { /* the drawn silhouette stays */ });
-    return () => { over = true; };
-  }, [key, kind]);
-  return faces; // while a new look is sewn these are the last one's
+function understudy() {
+  const now = { pose: 'idle', held: false, actor: null };
+  return {
+    take(actor) { now.actor = actor; if (actor) { actor.show(now.pose); if (now.held) actor.hold(true); } },
+    show(pose) { now.pose = pose; now.actor?.show(pose); }, hold(on) { now.held = on; now.actor?.hold(on); },
+    face(x, y) { now.actor?.face(x, y); }, swing() { now.actor?.swing(); },
+  };
 }
 
 /**
  * A person's part as a living character: a button that leans, blinks, acts, can be hugged, stroked and pulled. `speaks`
- * shows what it says under it, as text that is also read out. `arrives` brings it in front of a sun.
+ * shows what it says under it, as text that is also read out. A protector has the one it protects going round it, like a moon.
  */
 export function AlivePart({ part, apiRef, speaks = true, arrives = false, className = '' }) {
   const { lang, t, parts } = useApp();
-  const kind = useMemo(() => kindOf(part), [part.id, part.family]);
-  const guest = useMemo(() => { const others = parts.filter((other) => other.id !== part.id); return others.find((other) => kindOf(other) === CAST[kind].friend) ?? others[0] ?? null; }, [parts, part.id, kind]);
-  const faces = usePoses(part.traits, kind);
+  const world = useMemo(() => worldOf(part), [part]);
+  const glow = glowOf(part);
+  const look = `${JSON.stringify(world)}|${glow}`;
+  const kind = kindOf(part);
+  const { links } = useMapLinks(parts);
+  const ward = useMemo(() => { const link = links.find((one) => one.kind === 'protects' && one.from === part.id); return (link && parts.find((other) => other.id === link.to)) || null; }, [links, parts, part.id]);
+  const guest = useMemo(() => { const others = parts.filter((other) => other.id !== part.id && other.id !== ward?.id); return others.find((other) => kindOf(other) === CAST[kind].friend) ?? others[0] ?? null; }, [parts, part.id, ward?.id, kind]);
   const [line, setLine] = useState('');
-  const root = useRef(null); const rig = useRef(null); const card = useRef(null); const ground = useRef(null); const back = useRef(null); const door = useRef(null);
+  const root = useRef(null); const rig = useRef(null); const card = useRef(null); const ground = useRef(null); const back = useRef(null); const door = useRef(null); const view = useRef(null);
   const puppet = useRef(null);
-  const language = useRef(lang);
-  language.current = lang;
+  const actor = useRef(null);
+  actor.current ??= understudy();
+  const body = useRef(null); // the 3D character, once it is here
+  const latest = useRef(null);
+  latest.current = { part, lang, ward, world, glow };
 
   useEffect(() => {
-    const tell = (moment) => { const text = lineFor(kind, moment, language.current); setLine(text); speak(kind, text, { soft: moment === 'hug' || moment === 'stroke', at: 0.08 }); };
-    const made = new Puppet({ root: root.current, rig: rig.current, card: card.current, ground: ground.current, back: back.current, guest: door.current }, kind, tell, guest ? kindOf(guest) : CAST[kind].friend);
+    let over = false; let made = null; let watch = null;
+    import('../cosmos/live').then(({ LiveWorld }) => {
+      if (over || !view.current) return;
+      made = new LiveWorld(view.current, latest.current.world, latest.current.glow);
+      body.current = made; actor.current.take(made); made.keep(latest.current.ward ? worldOf(latest.current.ward) : null);
+      watch = new ResizeObserver(() => made.redraw()); watch.observe(view.current);
+      const sliding = root.current.closest('.sheet')?.getAnimations?.() ?? [];
+      // It hops when it comes, once the panel it is on has stopped sliding.
+      Promise.allSettled(sliding.map((one) => one.finished)).then(() => { if (!over) puppet.current?.arrive(arrives); });
+    }).catch(() => { /* its name and its words are still here */ });
+    return () => { over = true; watch?.disconnect(); actor.current.take(null); made?.dispose(); body.current = null; };
+  }, [part.id]);
+  // Other looks for the same part: it changes into them, and hops.
+  const worn = useRef(look);
+  useEffect(() => { if (worn.current === look) return; worn.current = look; body.current?.dress(world, glow); puppet.current?.arrive(false); }, [look]);
+  useEffect(() => { body.current?.keep(ward ? worldOf(ward) : null); }, [ward?.id]);
+
+  useEffect(() => {
+    let told = 0;
+    const tell = (moment) => {
+      const { part: who, lang: language, ward: kept } = latest.current;
+      if (moment === 'top') told += 1;
+      const text = lineFor(who, moment, language, kept && told % 2 === 0 ? partName(kept, language === 'ru' ? 'ru' : 'en') : undefined);
+      setLine(text); speak(kind, text, { soft: moment === 'hug' || moment === 'stroke', at: 0.08 });
+    };
+    const made = new Puppet({ root: root.current, rig: rig.current, card: card.current, ground: ground.current, back: back.current, guest: door.current, actor: actor.current }, kind, tell, guest ? kindOf(guest) : CAST[kind].friend);
     puppet.current = made;
     const stage = root.current.closest('.alive-stage') ?? root.current;
-    const leave = enrol({ el: root.current, act: () => made.ambient(), think: () => made.think(stage) });
+    // In the editor its thoughts would cover the buttons.
+    const leave = enrol({ el: root.current, act: () => made.ambient(), think: stage.matches('.studio-stage') ? undefined : () => made.think(stage) });
     return () => { leave(); made.dispose(); puppet.current = null; };
-  }, [kind, guest?.id]);
-  // It hops when it comes, once the panel it is on has stopped sliding, and again when its looks change.
-  const landed = useRef('');
-  useEffect(() => {
-    if (!faces.own.idle || landed.current === faces.key) return;
-    landed.current = faces.key;
-    const sliding = root.current.closest('.sheet')?.getAnimations?.() ?? [];
-    Promise.allSettled(sliding.map((one) => one.finished)).then(() => puppet.current?.arrive(arrives));
-  }, [faces]);
+  }, [kind, guest?.id, part.id]);
+  useEffect(() => { setLine(''); }, [part.id]);
   useImperativeHandle(apiRef, () => ({ arrive: (sun) => puppet.current?.arrive(sun) }), []);
 
   return (
-    <div className={`alive ${className}`} ref={root} data-puppet={kind} data-pose="idle" data-act="rest">
+    <div className={`alive ${className}`} ref={root} data-puppet={kind} data-pose="idle" data-act="rest" data-keeps={ward?.id}>
       <canvas className="alive-back" ref={back} aria-hidden="true" />
       <div className="alive-scene">
-      <div className="alive-rig" ref={rig}>
-        <i className="alive-ground" ref={ground} />
-        <button type="button" className="alive-card" ref={card} aria-label={t('aliveLabel').replace('{part}', part.name)}>
-          {faces.own.idle ? Object.entries(faces.own).map(([pose, src]) => <img key={pose} data-pose={pose} className={pose === (root.current?.dataset.pose ?? 'idle') ? 'on' : ''} src={src} style={{ transform: faces.fit || undefined }} alt="" draggable="false" />)
-            : <span className="alive-wait" style={{ background: part.traits.color }} aria-hidden="true" />}
-        </button>
-      </div>
-      <div className="alive-guest" ref={door} aria-hidden="true" hidden>{guest && <span><Character traits={poseTraits(guest.traits, 'happy')} showShadow={false} /></span>}</div>
+        <div className="alive-rig" ref={rig}>
+          <i className="alive-ground" ref={ground} />
+          <button type="button" className="alive-card" ref={card} aria-label={t('aliveLabel').replace('{part}', part.name)}>
+            <canvas className="alive-view" ref={view} data-world={world.kind} aria-hidden="true" />
+          </button>
+        </div>
+        <div className="alive-guest" ref={door} aria-hidden="true" hidden>{guest && <span><Character part={guest} pose="happy" showShadow={false} /></span>}</div>
       </div>
       {speaks && <p className={`alive-line ${line ? 'said' : ''}`} role="status">{line || t('aliveHint')}</p>}
     </div>
@@ -107,10 +100,10 @@ export function AlivePart({ part, apiRef, speaks = true, arrives = false, classN
 }
 
 /** A character that is only a picture, on a card that does something else. It blinks or breathes when the director asks. */
-export function AliveFace({ traits, ...rest }) {
+export function AliveFace({ part, ...rest }) {
   const root = useRef(null);
   const shut = useRef(null);
-  const key = JSON.stringify(traits);
+  const key = `${JSON.stringify(worldOf(part))}|${glowOf(part)}`;
   useEffect(() => {
     shut.current = null;
     const el = root.current;
@@ -118,7 +111,7 @@ export function AliveFace({ traits, ...rest }) {
     const blink = () => {
       const img = el.querySelector('img');
       if (!img) return false;
-      if (!shut.current) { shut.current = 'sewing'; sew(poseTraits(traits, 'blink')).then((src) => { shut.current = src; }, () => { /* it breathes instead */ }); }
+      if (!shut.current) { shut.current = 'sewing'; import('../cosmos/studio').then(({ pictureOf }) => pictureOf(worldOf(part), glowOf(part), { pose: 'blink' })).then((src) => { shut.current = src; }, () => { /* it breathes instead */ }); }
       if (shut.current === 'sewing') return breathe();
       const open = img.src;
       img.src = shut.current;
@@ -127,10 +120,10 @@ export function AliveFace({ traits, ...rest }) {
     };
     const act = () => (Math.random() < 0.65 ? blink() : breathe());
     const near = (event) => { if (event.pointerType === 'mouse' && motionNow() === 'lively') blink(); };
-    const card = el.closest('button, .part-card') ?? el;
-    card.addEventListener('pointerenter', near);
+    const holder = el.closest('button, .part-card') ?? el;
+    holder.addEventListener('pointerenter', near);
     const leave = enrol({ el, act });
-    return () => { leave(); card.removeEventListener('pointerenter', near); };
+    return () => { leave(); holder.removeEventListener('pointerenter', near); };
   }, [key]);
-  return <span ref={root} className="alive-face"><Character traits={traits} {...rest} /></span>;
+  return <span ref={root} className="alive-face"><Character part={part} {...rest} /></span>;
 }

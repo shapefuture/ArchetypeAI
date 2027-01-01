@@ -213,9 +213,10 @@ test.describe('with motion allowed', () => {
     await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.effect.getComputedTiming().iterations === Infinity).length)).toBe(0);
     await page.evaluate(() => { window.moving = () => [...document.querySelectorAll('.world > span, .sun, .alive-face')].filter((el) => el.style.translate || el.style.scale || ['shut'].includes(el.dataset.mood)).length; });
     const moving = () => page.evaluate(() => window.moving());
-    // Asked in the moment it rests. The page also lives by itself, first after 3.2 s, and then there is nothing to ask for.
-    const sign = await page.waitForFunction(() => window.__alive.atRest() && { moving: window.moving(), lived: window.__alive.once() });
-    expect(await sign.jsonValue()).toEqual({ moving: 0, lived: true });
+    // Asked in the moment it rests with nothing out of its place. The page also lives by itself, first after 3.2 s, and then there
+    // is nothing to ask for; and the sun's eyes open in the page a moment after the clock has stopped, because React draws them.
+    const sign = await page.waitForFunction(() => window.__alive.atRest() && window.moving() === 0 && { lived: window.__alive.once() });
+    expect(await sign.jsonValue()).toEqual({ lived: true });
     await expect.poll(moving).toBeLessThanOrEqual(1);
     await expect.poll(() => page.evaluate(() => window.__alive.atRest())).toBe(true);
     await expect.poll(moving).toBe(0);

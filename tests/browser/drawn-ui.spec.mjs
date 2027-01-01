@@ -4,7 +4,7 @@ import { settled } from './settle.mjs';
 
 /* The drawn interface: hero, orbit, wheel, ritual, journal chart and part studio. */
 const DAY = 86_400_000;
-// A slow runner draws the felt characters in software, which holds the page for seconds after a screen opens.
+// A slow runner draws the characters in software, which holds the page for seconds after a screen opens.
 // Every wait here gets the 15 s that phone-panels.spec.mjs uses for the same reason.
 const expect = baseExpect.configure({ timeout: 15_000 });
 const open = async (page, { lang = 'en', theme = 'light', journal = [] } = {}) => {
@@ -301,8 +301,9 @@ test('on the 3D map everybody is there, and a tap opens the one that was touched
   await open(page);
   await page.goto('/?go=universe');
   const map = page.locator('canvas[data-characters]');
+  await page.locator('.overlay, .ov').filter({ hasText: 'How this sky works' }).getByRole('button', { name: 'Close' }).first().click(); // it opens by itself on a first visit, with a cross above and a button below
+  await expect(page.getByText('How this sky works')).toHaveCount(0);
   await expect(map).toHaveAttribute('data-characters', '15', { timeout: 60_000 });
-  await page.waitForTimeout(600);
   const box = await map.boundingBox();
   await page.mouse.click(box.x + box.width * 0.8, box.y + box.height * 0.433); // the sun
   await expect(page.locator('.sheet')).toContainText('Self-Energy');

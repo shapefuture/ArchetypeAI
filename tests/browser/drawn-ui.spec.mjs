@@ -122,10 +122,9 @@ test.describe('with motion allowed', () => {
   /** Everything has ended: nothing moves or waits, the marks' layer has left the page, and the body stands as it was. */
   const atRest = async (page) => {
     await page.mouse.move(2, 2); // it leans towards a pointer that stays over it
-    await expect.poll(() => page.evaluate(() => window.__alive.atRest()), { timeout: 30_000 }).toBe(true);
-    await expect(page.locator('.alive-layer')).toHaveCount(0);
-    await expect(puppet(page)).toHaveAttribute('data-act', 'rest');
-    expect(await page.locator('.alive-card').evaluate((el) => el.style.transform)).toBe('');
+    // All of it is read in the moment it rests: a little later the page may already live by itself again (alive/director.ts).
+    const rest = await page.waitForFunction(() => window.__alive.atRest() && { marks: document.querySelectorAll('.alive-layer').length, act: document.querySelector('.alive').dataset.act, transform: document.querySelector('.alive-card').style.transform }, null, { timeout: 30_000 });
+    expect(await rest.jsonValue()).toEqual({ marks: 0, act: 'rest', transform: '' });
   };
 
   test('a part answers a tap with its own act, lands and comes to rest; three taps are three different answers', async ({ page }) => {
@@ -212,9 +211,11 @@ test.describe('with motion allowed', () => {
     await open(page);
     await expect.poll(() => page.evaluate(() => window.__alive.atRest())).toBe(true);
     await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.effect.getComputedTiming().iterations === Infinity).length)).toBe(0);
-    const moving = () => page.evaluate(() => [...document.querySelectorAll('.world > span, .sun, .alive-face')].filter((el) => el.style.translate || el.style.scale || ['shut'].includes(el.dataset.mood)).length);
-    expect(await moving()).toBe(0);
-    expect(await page.evaluate(() => window.__alive.once())).toBe(true);
+    await page.evaluate(() => { window.moving = () => [...document.querySelectorAll('.world > span, .sun, .alive-face')].filter((el) => el.style.translate || el.style.scale || ['shut'].includes(el.dataset.mood)).length; });
+    const moving = () => page.evaluate(() => window.moving());
+    // Asked in the moment it rests. The page also lives by itself, first after 3.2 s, and then there is nothing to ask for.
+    const sign = await page.waitForFunction(() => window.__alive.atRest() && { moving: window.moving(), lived: window.__alive.once() });
+    expect(await sign.jsonValue()).toEqual({ moving: 0, lived: true });
     await expect.poll(moving).toBeLessThanOrEqual(1);
     await expect.poll(() => page.evaluate(() => window.__alive.atRest())).toBe(true);
     await expect.poll(moving).toBe(0);

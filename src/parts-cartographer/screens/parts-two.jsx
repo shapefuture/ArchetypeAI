@@ -7,7 +7,7 @@ import { buildParts2UniverseParts, isParts2Part } from '../core/parts2-universe-
 import { withoutExamples } from '../core/example-parts.ts';
 import { Character } from '../pal/Character.tsx';
 import { Gathering } from '../ui/ink-art.jsx';
-import { react } from '../services/react-fx.ts';
+import { tick, together } from '../alive/moments.ts';
 import { buildScreens, clampIndex, completedStagesFor, progressOf, stageOf } from '../core/parts-two-flow.ts';
 import { CATALOG_REVIEW, reviewedPractices } from '../core/practice-catalog.ts';
 import { SCENE_FAMILIES, buildAssessment2Result, rankFamilies, sanitizeCentre, sanitizePlaced, scoreFamilies } from '../../shared/core/data/assessment2/scoring.ts';
@@ -85,7 +85,7 @@ function Frame({ T, screens, index, stageNames, lastStage, children, onBack, onN
     if (stage > last.current && last.current >= 0 && bar.current) {
       const box = bar.current.getBoundingClientRect();
       const end = { getBoundingClientRect: () => new DOMRect(box.left + box.width * bar.current.value - 6, box.top - 2, 12, box.height + 4) };
-      react(end, 'step');
+      tick(end, stage);
     }
     last.current = stage;
   }, [stage, last]);
@@ -111,7 +111,7 @@ function GroundScreen({ T, tx, input, setSteadiness, setLighter, onNext, onSkip,
   return (
     <Frame {...frame} title={T('steadyQ')} onNext={steady ? onNext : null}>
       <p className="p2-note">{T('notDiagnosis')}</p>
-      <div className="p2-choices" role="radiogroup" aria-label={T('steadyQ')} data-quiet="">
+      <div className="p2-choices" role="radiogroup" aria-label={T('steadyQ')}>
         {[1, 2, 3, 4, 5].map((value) => (
           <button key={value} type="button" role="radio" aria-checked={steady === value} className={`btn p2-choice${steady === value ? ' on' : ''}`}
             onClick={() => setSteadiness(value)}>
@@ -267,7 +267,7 @@ function ExileScreen({ T, tx, frame, screen, input, commit, onNext }) {
   return (
     <Frame {...frame} title={tx(EXILE_COPY[exile].name)} kicker={`${tx(EXILE_COPY[exile].feeling)} · ${tx(EXILE_COPY[exile].belief)}`} onNext={() => onNext({ level })} nextDisabled={level === null}>
       <p className="p2-kicker">{T('levelQ')}</p>
-      <div className="p2-choices" role="radiogroup" aria-label={T('levelQ')} data-quiet="">
+      <div className="p2-choices" role="radiogroup" aria-label={T('levelQ')}>
         {[1, 2, 3, 4, 5].map((value) => (
           <button key={value} type="button" role="radio" aria-checked={level === value} className={`btn p2-choice${level === value ? ' on' : ''}`}
             onClick={() => commit('exileLevel', exile, value)}>{value}. {tx(UI_COPY.levelLabels)[value - 1]}</button>
@@ -302,7 +302,7 @@ function BlendScreen({ T, tx, frame, screen, input, setBlending }) {
   const chosen = input.blending[key];
   return (
     <Frame {...frame} title={name} kicker={T('feelQ')} onNext={null}>
-      <div className="p2-choices" role="radiogroup" aria-label={T('feelQ')} data-quiet="">
+      <div className="p2-choices" role="radiogroup" aria-label={T('feelQ')}>
         {BLENDING_OPTIONS.map((value) => (
           <button key={value} type="button" role="radio" aria-checked={chosen === value} className={`btn p2-choice${chosen === value ? ' on' : ''}`}
             onClick={() => setBlending(key, value)}>{tx(BLENDING_COPY[value])}</button>
@@ -501,7 +501,7 @@ function ResultBody({ T, tx, locale, result }) {
   const face = (key) => cast[result.parts.findIndex((part) => part.key === key)];
   const crowd = useRef(null);
   // No celebration beside a message that offers support.
-  useEffect(() => { if (!result.supportPrompt) react(crowd.current, 'gather'); }, [result.supportPrompt]);
+  useEffect(() => { if (!result.supportPrompt) together(crowd.current); }, [result.supportPrompt]);
   return (
     <>
       {cast.length > 0 ? <Gathering parts={cast} innerRef={crowd} /> : null}

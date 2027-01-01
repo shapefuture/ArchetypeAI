@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../app.jsx';
+import { breath } from '../alive/moments.ts';
 
 const SIZE = { in: 1.14, hold: 1.14, out: 0.76 };
 const WORD = { in: 'breathIn', hold: 'breathHold', out: 'breathOut' };
@@ -25,10 +26,13 @@ export function BreathGuide({ phases }) {
     return () => clearInterval(timer);
   }, [running]);
   const now = running ? breathAt(seconds, phases) : null;
+  const ball = useRef(null);
+  const phase = now?.name ?? '';
+  // Each breath is drawn around the circle: air comes in, and a ring of it goes out.
+  useEffect(() => { breath(ball.current, phase); }, [phase]);
   return (
     <div className="breath-guide">
-      <div className="breath-ball" aria-hidden="true" style={{ transform: `scale(${now ? SIZE[now.name] : 0.9})`, transitionDuration: `${now ? now.length : 0.6}s` }}>
-        <i /><i />
+      <div className="breath-ball" ref={ball} aria-hidden="true" style={{ transform: `scale(${now ? SIZE[now.name] : 0.9})`, transitionDuration: `${now ? now.length : 0.6}s` }}>
         <b style={{ transform: `scale(${1 / (now ? SIZE[now.name] : 0.9)})`, transitionDuration: `${now ? now.length : 0.6}s` }}>{now ? t(WORD[now.name]) : t('breathReady')}<span key={seconds}>{now ? now.left : phases.map(([, length]) => length).join(' – ')}</span></b>
       </div>
       <span className="sr-only" role="status">{now ? t(WORD[now.name]) : ''}</span>

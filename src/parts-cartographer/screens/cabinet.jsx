@@ -30,7 +30,9 @@ import { ReminderSettings } from './reminder-settings.jsx';
 import { PartVersionHistory } from './part-history.jsx';
 import { PartConnections } from './part-connections.jsx';
 import { PartsWheel } from '../ui/parts-wheel.jsx';
-import { react } from '../services/react-fx.ts';
+import { glint, pair, saved } from '../alive/moments.ts';
+import { sfx } from '../alive/sound.ts';
+import { AliveFace, AlivePart } from '../ui/alive-part.jsx';
 
 /* ═══════════ Cabinet ═══════════ */
 export function Cabinet() {
@@ -166,7 +168,7 @@ export function Cabinet() {
   };
 
   const toggleStar = (id, star) => {
-    if (!parts.find((p) => p.id === id)?.star) react(star, 'pin');
+    if (!parts.find((p) => p.id === id)?.star) glint(star);
     setParts(parts.map((p) => (p.id === id ? { ...p, star: !p.star } : p)));
   };
 
@@ -221,7 +223,7 @@ export function Cabinet() {
               <span className="pc-fam" style={{ background: familyColor(p.family) }}>
                 {FAMILY_LABELS[p.family].icon}
               </span>
-              <div className="pc-art"><Character traits={p.traits} lite showShadow={false} /></div>
+              <div className="pc-art"><AliveFace traits={p.traits} lite showShadow={false} /></div>
               <div className="pc-name">{p.name}</div>
               <div className="pc-role">{p.role}</div>
               {energyKnown(p) ? <div className="energy-strip"><i style={{ width: `${p.energy}%`, background: familyColor(p.family) }} /></div> : null}
@@ -330,7 +332,7 @@ function StarIcon({ on }) {
   return <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 6 6.4.8-4.7 4.4 1.2 6.4L12 17.3l-5.7 3.1 1.2-6.4L2.8 9.6l6.4-.8z" fill={on ? '#FBE047' : 'var(--surface)'} stroke={on ? '#1A1A1A' : 'var(--text-faint)'} strokeWidth="1.8" strokeLinejoin="round" /></svg>;
 }
 
-function sfxPop() { try { import('../pal/sfx.ts').then((m) => m.sfx.pop()); } catch { /* noop */ } }
+const sfxPop = () => sfx.pop();
 
 /* ═══════════ Part sheet ═══════════ */
 export function PartSheet({ id }) {
@@ -344,20 +346,20 @@ export function PartSheet({ id }) {
   };
   return (
     <Sheet open onClose={() => setSheet(null)}>
-      <div className="row" style={{ alignItems: 'flex-start' }}>
-        <div className={`portrait t-${p.family}`}><div className="animate-idle"><Character traits={p.traits} showShadow={false} /></div></div>
-        <div className="grow" style={{ paddingTop: 4 }}>
+      <div className={`alive-stage t-${p.family}`}><AlivePart part={p} /></div>
+      <div className="row mt16" style={{ alignItems: 'flex-start' }}>
+        <div className="grow">
           <div className="kicker">
             {FAMILY_LABELS[p.family][lang]} · {p.since}
           </div>
           <div className="h2" style={{ fontSize: 24, marginTop: 3 }}>{p.name}</div>
-          <div className="row mt8" style={{ gap: 8 }}>
-            <Crest family={p.family} size={26} />
-            <div className="chip" style={{ fontSize: 12 }}>⚡ {energyText(p, lang)}</div>
-            <button className="star-btn" aria-label={t('pinPart')} aria-pressed={Boolean(p.star)}
-              onClick={(e) => { if (!p.star) react(e.currentTarget, 'pin'); setParts(parts.map((x) => (x.id === p.id ? { ...p, star: !p.star } : x))); }}><StarIcon on={p.star} /></button>
-          </div>
         </div>
+        <button className="star-btn" aria-label={t('pinPart')} aria-pressed={Boolean(p.star)}
+          onClick={(e) => { if (!p.star) glint(e.currentTarget); setParts(parts.map((x) => (x.id === p.id ? { ...p, star: !p.star } : x))); }}><StarIcon on={p.star} /></button>
+      </div>
+      <div className="row mt8" style={{ gap: 8 }}>
+        <Crest family={p.family} size={26} />
+        <div className="chip" style={{ fontSize: 12 }}>⚡ {energyText(p, lang)}</div>
       </div>
 
       <div className="card flat mt16" style={{ background: 'var(--surface)' }}>
@@ -410,13 +412,11 @@ export function PartEditor({ part }) {
   const nameId = useId();
   const familyId = useId();
   const patch = (p) => setDraft((d) => ({ ...d, ...p }));
-  const stage = useRef(null);
   // The looks before each shuffle, so a shuffle can always be taken back.
   const [past, setPast] = useState([]);
   const shuffle = () => {
     setPast((looks) => [...looks, draft.traits]);
     patch({ traits: { ...randomTraits(draft.family), color: draft.traits.color } });
-    react(stage.current, 'arrive');
   };
   const undo = () => { patch({ traits: past.at(-1) }); setPast((looks) => looks.slice(0, -1)); };
   const commit = () => {
@@ -426,8 +426,7 @@ export function PartEditor({ part }) {
   };
   return (
     <Sheet open title={t('editPart')} onClose={() => setSheet(null)}>
-      <PartStage traits={draft.traits} family={draft.family} name={draft.name} stageRef={stage}
-        onShuffle={shuffle} onUndo={past.length ? undo : null} />
+      <PartStage part={draft} onShuffle={shuffle} onUndo={past.length ? undo : null} />
       <div className="row mt16 studio-who">
         <div className="field grow"><label htmlFor={nameId}>{t('nameLabel')}</label>
           <input id={nameId} value={draft.name} onChange={(e) => patch({ name: e.target.value })} />
@@ -449,7 +448,7 @@ export function PartEditor({ part }) {
 
       <div className="row studio-foot">
         <button className="btn ghost grow" onClick={() => setSheet(null)}>{t('cancel')}</button>
-        <button className="btn primary grow" onClick={(event) => { react(event.currentTarget, 'saved'); commit(); }}>{t('save')}</button>
+        <button className="btn primary grow" onClick={(event) => { saved(event.currentTarget); commit(); }}>{t('save')}</button>
       </div>
     </Sheet>
   );
@@ -466,7 +465,7 @@ export function Chemistry({ from }) {
   useEffect(() => {
     if (!result) return;
     outcome.current?.scrollIntoView?.({ block: 'center' });
-    react(outcome.current?.querySelector('.pair') ?? outcome.current, 'meet');
+    pair(outcome.current?.querySelector('.pair') ?? outcome.current, (result.tension ?? 0) <= 60);
   }, [result]);
 
   const toggle = (id) => {
@@ -499,7 +498,6 @@ export function Chemistry({ from }) {
           : (tr('sw20', lang)),
       });
       setBusy(false);
-      try { import('../pal/sfx.ts').then((m) => m.sfx.boing()); } catch { /* */ }
     }, 700);
   };
 

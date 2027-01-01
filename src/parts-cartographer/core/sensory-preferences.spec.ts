@@ -31,18 +31,11 @@ const refusingStorage: TestStorage = {
 describe('sensory preferences', () => {
   it('starts with the full animations and sound off, and supports independent overrides', () => {
     expect(DEFAULT_SENSORY_PREFERENCES).toEqual(selectSensoryPreset('lively'));
-    expect(DEFAULT_SENSORY_PREFERENCES).toMatchObject({ motion: 'lively', sound: false, density: 'open', comic: false });
+    expect(DEFAULT_SENSORY_PREFERENCES).toMatchObject({ motion: 'lively', sound: false, density: 'open' });
     const lively = selectSensoryPreset('lively');
     const custom = updateSensoryPreference(lively, 'sound', true);
 
     expect(custom).toMatchObject({ preset: 'custom', motion: 'lively', sound: true, texture: true, density: 'open' });
-  });
-
-  it('draws comic effects only for someone who chose them, and no starting style turns them on', () => {
-    for (const preset of ['still', 'gentle', 'lively'] as const) expect(selectSensoryPreset(preset).comic).toBe(false);
-    expect(updateSensoryPreference(DEFAULT_SENSORY_PREFERENCES, 'comic', true)).toMatchObject({ preset: 'custom', motion: 'lively', comic: true });
-    expect(normalizeSensoryPreferences({ motion: 'lively' }).comic, 'saved before the choice existed').toBe(false);
-    expect(normalizeSensoryPreferences({ comic: 'yes' }).comic).toBe(false);
   });
 
   it('persists settings locally and safely falls back from malformed values', () => {

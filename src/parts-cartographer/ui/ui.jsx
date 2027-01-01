@@ -1,5 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
-import { react } from '../services/react-fx.ts';
+import React, { useMemo } from 'react';
 
 /* ---------- family crest ---------- */
 export function Crest({ family, size = 34 }) {
@@ -71,18 +70,11 @@ export function Bars({ items, cls = '' }) {
 
 /* ---------- sheet ---------- */
 export function Sheet({ open, onClose, children, title }) {
-  const sheet = useRef(null);
-  // The smoke goes up as the sheet lands, so it waits for most of the slide.
-  useEffect(() => {
-    if (!open) return undefined;
-    const landing = setTimeout(() => react(sheet.current, 'slam'), 190);
-    return () => clearTimeout(landing);
-  }, [open]);
   if (!open) return null;
   return (
     <>
       <div className="scrim" onClick={onClose} />
-      <div className="sheet" ref={sheet}>
+      <div className="sheet">
         <div className="grab" />
         {title && (
           <div style={{ display: 'flex', alignItems: 'center', padding: '6px 20px 0' }}>

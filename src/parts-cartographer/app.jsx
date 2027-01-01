@@ -3,8 +3,14 @@ import { flushSync } from 'react-dom';
 import { ModalLayer } from './ui/modal-layer.jsx';
 import { SideNav } from './ui/side-nav.jsx';
 import { useDesktop } from './ui/use-desktop.ts';
-import { react, reactAt, revealFromFocus, warmEffects } from './services/react-fx.ts';
-import { installPressEffects } from './services/press-fx.ts';
+import { installPress } from './alive/body.ts';
+import { lab } from './alive/clock.ts';
+import { liveOnce, startDirector } from './alive/director.ts';
+import { finds, onFinds } from './alive/finds.ts';
+import { installUnfolding } from './alive/moments.ts';
+import { revealFromFocus } from './alive/motion.ts';
+import { twinkle } from './alive/marks.ts';
+import { setSound } from './alive/sound.ts';
 import { store, KEYS } from './core/local-store';
 import { REMINDERS_KEY, readReminderSettings, reminderDecision } from './core/reminder-policy.ts';
 import { auth } from './core/auth.service.ts';
@@ -128,6 +134,9 @@ async function restoreCanonicalProfile(lang) {
   }
 }
 
+/* For checks only: stop the clock and step it, or ask for one sign of life. */
+if (typeof window !== 'undefined') window.__alive = { ...lab, once: liveOnce };
+
 export default function App() {
   /* ── cross-cutting state ── */
   // Only en and ru exist; any other stored value would blank every label.
@@ -151,15 +160,12 @@ export default function App() {
   const [sheet, setSheet] = useState(null);      // {type, ...}
   const [toastMsg, setToastMsg] = useState(null);
   const toastEl = useRef(null);
-  useEffect(() => { if (toastMsg) react(toastEl.current, 'toast'); }, [toastMsg]);
-  useEffect(() => installPressEffects(), []);
-  // The effects are a separate file. It is fetched once the page is idle, and never for someone who chose stillness.
-  useEffect(() => {
-    if (!sensory.comic || sensory.motion === 'still' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const load = () => { warmEffects().catch(() => { /* decoration only */ }); };
-    const idle = window.requestIdleCallback ? window.requestIdleCallback(load, { timeout: 1500 }) : setTimeout(load, 400);
-    return () => (window.cancelIdleCallback ?? clearTimeout)(idle);
-  }, [sensory.comic, sensory.motion]);
+  // Buttons sink under a finger, and in a pause one small thing on the page lives for a moment (alive/).
+  useEffect(() => installPress(), []);
+  useEffect(() => installUnfolding(), []);
+  useEffect(() => startDirector(), []);
+  useEffect(() => onFinds(() => { const find = finds().at(-1); if (find) foundSomething.current?.(find); }), []);
+  const foundSomething = useRef(null);
   const [uniError, setUniError] = useState(false);
   const [deferredInstall, setDeferredInstall] = useState(null);
   const uniRef = useRef(null); // UniverseAPI once inited
@@ -272,6 +278,7 @@ export default function App() {
     toastEnd.current = afterSeen(readingTime(String(msg)), () => setToastMsg(null));
   }, []);
   useEffect(() => () => toastEnd.current?.(), []);
+  foundSomething.current = (find) => toast('✦ ' + t('findNew') + ': ' + t(`find_${find.moment}`) + (find.who ? `: ${t(`kind_${find.who}`)}` : ''));
 
   // Sample-part text is shown in the reader's language but stored in English (pal/seed-copy.ts).
   const setParts = useCallback((next) => {
@@ -319,7 +326,7 @@ export default function App() {
   }, []);
   const applySensoryPreset = useCallback((preset) => commitSensory(selectSensoryPreset(preset)), [commitSensory]);
   const updateSensory = useCallback((key, value) => commitSensory(updateSensoryPreference(sensory, key, value)), [commitSensory, sensory]);
-  useEffect(() => { import('./pal/sfx.ts').then((module) => module.setSfxEnabled(sensory.sound)); }, [sensory.sound]);
+  useEffect(() => { setSound(sensory.sound); }, [sensory.sound]);
   useEffect(() => { uniRef.current?.setMotionMode(sensory.motion); }, [sensory.motion]);
 
   /* ── ambience: rests while hidden, while text is typed, or while an error is shown ── */
@@ -453,7 +460,7 @@ export default function App() {
       if (!uniRef.current) uniRef.current = mod.initUniverse(host, theme === 'dark', sensory.motion);
       uniRef.current.setMotionMode(sensory.motion);
       uniRef.current.setParts(shownParts);
-      uniRef.current.onPick((id, x, y) => { if (x !== undefined) reactAt({ x: x - 24, y: y - 24, w: 48, h: 48 }, 'pick'); setSheet({ type: 'part', id }); });
+      uniRef.current.onPick((id, x, y) => { if (x !== undefined) twinkle(x, y - 26, { size: 13 }); setSheet({ type: 'part', id }); });
       uniRef.current.wake();
       uniRef.current.resize();
       setUniReady(true);
@@ -568,7 +575,7 @@ export default function App() {
   return (
     <AppCtx.Provider value={ctx}>
       <div className="stage">
-        <div className={`phone grain ${showMenu ? 'with-rail' : ''}`} data-screen={state} data-theme={theme} data-motion={sensory.motion} data-comic={sensory.comic ? 'on' : 'off'} data-nav={direction}
+        <div className={`phone grain ${showMenu ? 'with-rail' : ''}`} data-screen={state} data-theme={theme} data-motion={sensory.motion} data-nav={direction}
           data-texture={sensory.texture ? 'rich' : 'quiet'} data-density={sensory.density}>
           {showMenu && <SideNav inert={Boolean(sheet) || (overlayKind !== null && !pageBesideMenu)} onMapHover={prefetchUni} />}
 

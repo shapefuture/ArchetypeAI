@@ -13,8 +13,10 @@ import { downloadText } from '../core/file-download';
 import { ROUTE_KEYS, isExamplePart, isSampleProfile, primaryRoutes, reportScreen, secondaryRoutes } from '../core/assessment-routes.ts';
 import { requestFocus } from '../core/focus-request.ts';
 import { energyKnown } from '../core/universe-controls.ts';
-import { HeroScene, OrbitArt, RitualArt, SunMascot, Twinkles } from '../ui/ink-art.jsx';
-import { react } from '../services/react-fx.ts';
+import { HeroScene, OrbitArt, RitualArt, Sun } from '../ui/ink-art.jsx';
+import { Finds } from '../ui/finds.jsx';
+import { found } from '../alive/finds.ts';
+import { ritualStep } from '../alive/moments.ts';
 
 /* ═══════════ loading (shown only while local content is not yet ready; no timed wait) ═══════════ */
 export function Loading() {
@@ -172,7 +174,7 @@ function BaseTab() {
       <PageHead
         kicker={new Date().toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
         title={<>{t('homeA')} <em>{t('homeB')}</em></>}
-        left={<SunMascot size={50} className="mascot" />}
+        left={<Sun size={54} />}
         right={<div className="chip" style={{ fontSize: 12, padding: '4px 10px' }}>{premium ? '💎 Plus' : t('free')}</div>}
       />
 
@@ -206,7 +208,6 @@ function BaseTab() {
             <button className="btn primary mt12" onClick={() => go('cabinet')}>{t('heroGo')} →</button>
           </div>
           <HeroScene />
-          <Twinkles />
         </section>
       )}
 
@@ -217,11 +218,12 @@ function BaseTab() {
         <h2 className="h2" id="ritual-title">{t('ritualT')}</h2>
         <p className="sub mt4">{t('ritualSub')}</p>
         <ol>
-          {['ritual1T', 'ritual2T', 'ritual3T'].map((key, i) => <li key={key}><RitualArt step={i} size={48} /><span>{t(key)}</span></li>)}
+          {['ritual1T', 'ritual2T', 'ritual3T'].map((key, i) => <li key={key} onClick={(event) => { if (ritualStep(event.currentTarget, i + 1)) found('ritual'); }}><RitualArt step={i} size={48} /><span>{t(key)}</span></li>)}
         </ol>
         <button className="btn primary block" onClick={() => setOverlay('ritual')}>{t('ritualGo')}</button>
       </section>
       <SupportSection />
+      <Finds />
       </div>
       </div>
 
@@ -359,10 +361,10 @@ function SkyTab() {
         <div>
           <div className="h2 mt8">{t('innerTitle')}</div>
           <p className="sub mt8">{t('search')} · {t('filters')} · {t('archetype')} · {t('compare')}</p>
-          <button className="btn primary block mt16" style={{ minHeight: 54 }} onClick={(event) => { react(event.currentTarget, 'dive'); openSky(); }}>
+          <button className="btn primary block mt16" style={{ minHeight: 54 }} onClick={openSky}>
             {t('mapGateT')} →
           </button>
-          <button className="btn ghost block mt12" onClick={(event) => { react(event.currentTarget, 'dive'); go('universe'); }}>
+          <button className="btn ghost block mt12" onClick={() => go('universe')}>
             {t('seeUniverse')} (3D)
           </button>
           {!profile && <p className="faint mt12" style={{ fontSize: 12.5, fontWeight: 800 }}>{t('mapGateB')}</p>}
@@ -481,10 +483,6 @@ function YouTab() {
         <label className="sensory-toggle">
           <span>{t('sensoryTexture')}</span>
           <input type="checkbox" checked={sensory.texture} onChange={(event) => updateSensory('texture', event.target.checked)} />
-        </label>
-        <label className="sensory-toggle">
-          <span>{t('sensoryComic')}</span>
-          <input type="checkbox" checked={sensory.comic} onChange={(event) => updateSensory('comic', event.target.checked)} />
         </label>
         <div className="sensory-setting">
           <span className="sensory-label">{t('sensoryDensity')}</span>

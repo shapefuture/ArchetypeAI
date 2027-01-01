@@ -124,9 +124,7 @@
   .synastry-art { max-width: 520px; max-height: none; margin-inline: auto; }
   .sheet:has(.studio-stage) { width: min(980px, 94%); }
   .sheet-body:has(> .studio-stage) { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); column-gap: 30px; grid-template-rows: auto auto 1fr auto; }
-  .studio-stage { height: 440px; grid-column: 1; }
-  .studio-camera { width: 270px; height: 310px; margin-left: -135px; bottom: 62px; }
-  .studio-floor { bottom: -88px; height: 190px; } .studio-floor::after { width: 270px; margin-left: -135px; top: 20px; }
+  .studio-stage { --alive: 262px; grid-column: 1; } .studio-stage .alive { padding-top: 74px; }
   .studio-who { grid-column: 1; } .studio-history { grid-column: 1; }
   .studio-look { grid-column: 2; grid-row: 1 / span 3; min-height: 420px; }
   .studio-foot { grid-column: 1 / -1; bottom: -26px; margin: 16px -26px -26px; padding: 14px 26px 20px; justify-content: flex-end; }

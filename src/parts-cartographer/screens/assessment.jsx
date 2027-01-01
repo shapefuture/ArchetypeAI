@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { sfx } from '../alive/sound.ts';
 import { useApp } from '../app.jsx';
 import { Character } from '../pal/Character.tsx';
 import { Crest, familyColor, Radar, Bars, Confetti, Seg, Steps } from '../ui/ui.jsx';
@@ -302,7 +303,7 @@ export function Assessment() {
   );
 }
 
-function sfxTick() { import('../pal/sfx.ts').then((m) => m.sfx.tick()).catch(() => {}); }
+const sfxTick = () => sfx.tick();
 
 /* ═══════════ Gate (weekly limit) ═══════════ */
 export function Gate() {
@@ -355,7 +356,7 @@ export function Descent() {
 
   const cycle = () => {
     setLayer((l) => (l + 1) % 4);
-    import('../pal/sfx.ts').then((m) => m.sfx.tick()).catch(() => {});
+    sfx.tick();
   };
 
   const save = () => {

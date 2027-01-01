@@ -7,15 +7,14 @@ const DAY = 86_400_000;
 // A slow runner draws the felt characters in software, which holds the page for seconds after a screen opens.
 // Every wait here gets the 15 s that phone-panels.spec.mjs uses for the same reason.
 const expect = baseExpect.configure({ timeout: 15_000 });
-const open = async (page, { lang = 'en', theme = 'light', journal = [], comic = false } = {}) => {
+const open = async (page, { lang = 'en', theme = 'light', journal = [] } = {}) => {
   await page.route(/googleapis\.com|firebaseio\.com|\/api\//, (route) => route.abort());
-  await page.addInitScript(([l, th, entries, drawn]) => {
-    if (drawn && !localStorage.getItem('ifs.sensory.v1')) localStorage.setItem('ifs.sensory.v1', JSON.stringify({ preset: 'custom', motion: 'lively', comic: true }));
+  await page.addInitScript(([l, th, entries]) => {
     localStorage.setItem('ifs.lang', JSON.stringify(l));
     localStorage.setItem('ifs.theme', JSON.stringify(th));
     localStorage.setItem('ifs.onboarded', 'true');
     if (!localStorage.getItem('ifs.journal')) localStorage.setItem('ifs.journal', JSON.stringify(entries));
-  }, [lang, theme, journal, comic]);
+  }, [lang, theme, journal]);
   await page.goto('/');
   await expect(page.locator('.dock')).toBeVisible();
 };
@@ -111,94 +110,151 @@ test('no control is too small to tap and nothing draws a pretend phone', async (
 
 test.describe('with motion allowed', () => {
   test.use({ reducedMotion: 'no-preference' });
-  /** Counts the pack's effects by name, as the app calls them. */
-  const watch = (page) => page.waitForFunction(() => {
-    const fx = window.SakugaFX;
-    if (!fx || window.__fx) return Boolean(window.__fx);
-    window.__fx = [];
-    for (const [name, effect] of Object.entries(fx)) if (typeof effect === 'function' && !['later', 'add', 'Spring', 'Base', 'define', 'advance'].includes(name)) fx[name] = (...call) => { window.__fx.push(name); return effect(...call); };
-    return true;
-  });
-  const used = (page) => page.evaluate(() => window.__fx.splice(0));
-
-  test('with comic effects on, pinning cuts, gleams and shouts, then leaves nothing behind; Still draws none', async ({ page }) => {
-    await open(page, { comic: true });
-    await watch(page);
+  const sheet = async (page, name = 'Captain Critic') => {
     await cabinet(page);
-    await page.waitForTimeout(900);
-    await used(page);
-    const star = page.locator('.pc-star[aria-pressed="false"]').first();
-    await star.click();
-    // The pack's clock slows down with the drawing, so wait for its last beat and not for a fixed time.
-    await expect.poll(() => page.evaluate(() => window.__fx.includes('kira')), { timeout: 15_000 }).toBe(true);
-    expect(await used(page)).toEqual(expect.arrayContaining(['zSlash', 'starNova', 'sfx']));
-    await expect(page.locator('.pc-star[style*="scale"]')).toHaveCount(0);
+    await page.locator('.part-card', { hasText: name }).click();
+    await expect(page.locator('.alive-card img.on')).toBeVisible({ timeout: 40_000 });
+    await settled(page.locator('.sheet'));
+  };
+  const puppet = (page) => page.locator('.alive');
+  const line = (page) => page.locator('.alive-line');
+  const centre = async (page) => { const box = await page.locator('.alive-card').boundingBox(); return [box.x + box.width / 2, box.y + box.height / 2]; };
+  /** Everything has ended: nothing moves or waits, the marks' layer has left the page, and the body stands as it was. */
+  const atRest = async (page) => {
+    await page.mouse.move(2, 2); // it leans towards a pointer that stays over it
+    await expect.poll(() => page.evaluate(() => window.__alive.atRest()), { timeout: 30_000 }).toBe(true);
+    await expect(page.locator('.alive-layer')).toHaveCount(0);
+    await expect(puppet(page)).toHaveAttribute('data-act', 'rest');
+    expect(await page.locator('.alive-card').evaluate((el) => el.style.transform)).toBe('');
+  };
 
-    await page.evaluate(() => { document.querySelector('.phone').dataset.motion = 'still'; });
-    await page.locator('.pc-star').nth(1).click();
-    await page.waitForTimeout(300);
-    expect(await used(page)).toEqual([]);
-  });
-
-  test('with comic effects on, ordinary controls react too: a tab dashes, a button throws shards, a feeling is met softly', async ({ page }) => {
-    await open(page, { comic: true });
-    await watch(page);
-    await page.locator('.dock-tab').nth(1).click();
-    await expect.poll(() => page.evaluate(() => window.__fx.includes('afterimageDash'))).toBe(true);
-    await page.locator('.dock-tab').first().click();
-    await page.waitForTimeout(500);
-    await used(page);
-    await page.locator('.ritual-teaser .btn.primary').click();
-    await expect.poll(() => page.evaluate(() => window.__fx.includes('shards'))).toBe(true);
-    await page.goto('/?go=checkin');
-    await watch(page);
-    await page.waitForTimeout(500);
-    await used(page);
-    await page.locator('.mood').first().click();
-    await page.waitForTimeout(400);
-    expect(await used(page)).toEqual(['ring']);
-  });
-
-  test('the home worlds float on their own; the comic pack stays away until it is switched on', async ({ page }) => {
-    const files = [];
-    page.on('request', (request) => files.push(request.url()));
+  test('a part answers a tap with its own act, lands and comes to rest; three taps are three different answers', async ({ page }) => {
     await open(page);
-    const world = page.locator('.world.w-sun img');
-    const at = () => world.evaluate((img) => getComputedStyle(img).transform);
-    const first = await at();
-    await expect.poll(at).not.toBe(first);
-    await page.locator('.ritual-teaser .btn.primary').click();
-    await page.waitForTimeout(1800);
-    expect(files.filter((url) => url.includes('sakuga')), 'not downloaded').toEqual([]);
-    await page.goto('/');
-    await page.locator('.dock-tab').last().click();
-    await page.getByRole('checkbox', { name: /Comic effects/ }).check();
-    await watch(page);
+    await sheet(page);
+    await atRest(page);
+    const landed = async () => Number(await puppet(page).getAttribute('data-landed') ?? 0);
+    const before = await landed();
+    await page.locator('.alive-card').click();
+    await expect(line(page)).toHaveText('Oh! You… noticed me?');
+    await expect(page.locator('.alive-layer')).toHaveCount(1);
+    await expect(line(page)).toHaveText('I mean no harm. I am just very afraid for you.');
+    await expect.poll(landed).toBe(before + 1);
+    await atRest(page);
+    // The third in a row brings a friend. The clock is stepped by hand, so a slow computer gets the same three taps.
+    await page.evaluate(() => { window.__alive.pause(true); for (let n = 0; n < 800; n += 1) window.__alive.advance(1 / 100); });
+    const acts = [];
+    for (let i = 0; i < 3; i += 1) {
+      await page.locator('.alive-card').click();
+      acts.push(await page.evaluate(() => { for (let n = 0; n < 130; n += 1) window.__alive.advance(1 / 120); return document.querySelector('.alive').dataset.act; }));
+    }
+    expect(acts).toEqual(['act', 'overdo', 'guest']);
+    await expect(page.locator('.alive-guest')).toBeVisible();
+    await page.evaluate(() => window.__alive.pause(false));
+    await expect(page.locator('.alive-guest')).toBeHidden();
+    await atRest(page);
   });
 
-  test('the studio character turns by drag, by arrow keys and by itself, and new looks face the front', async ({ page }) => {
+  test('a hold is a hug in the middle of anything, from the keyboard too, and losing the hand ends it', async ({ page }) => {
+    await open(page);
+    await sheet(page);
+    const [x, y] = await centre(page);
+    await page.mouse.click(x, y);
+    await page.mouse.down(); // the act has only begun: the hand wins
+    await expect(puppet(page)).toHaveAttribute('data-act', /hug/);
+    await expect(line(page)).toHaveText('May I stay like this? It… really helps.');
+    await page.mouse.up();
+    await atRest(page);
+    await expect(line(page), 'the act that was cut short says nothing more').toHaveText('May I stay like this? It… really helps.');
+    await page.locator('.alive-card').focus();
+    await page.keyboard.down('Enter');
+    await expect(puppet(page)).toHaveAttribute('data-act', /hug/);
+    await page.evaluate(() => document.activeElement.blur());
+    await page.keyboard.up('Enter');
+    await atRest(page);
+  });
+
+  test('a pull stretches, springs back and is not taken for a tap', async ({ page }) => {
+    await open(page);
+    await sheet(page, 'The Planner');
+    await atRest(page);
+    const [x, y] = await centre(page);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 90, y - 20, { steps: 4 });
+    await expect(puppet(page)).toHaveAttribute('data-act', 'pull');
+    await expect.poll(async () => (await centre(page))[0]).toBeGreaterThan(x + 15);
+    await page.mouse.up();
+    await page.mouse.move(2, 2);
+    await atRest(page);
+    await expect(line(page)).toHaveText('Hey! I spring back.');
+  });
+
+  test('Gentle answers without marks or life of its own, Still without motion, and both keep the words', async ({ page }) => {
+    await open(page);
+    await sheet(page);
+    const tap = async (mode) => {
+      await atRest(page);
+      await page.evaluate((next) => { document.querySelector('.phone').dataset.motion = next; window.__alive.pause(true); }, mode);
+      await page.locator('.alive-card').focus();
+      await page.keyboard.press('Enter');
+      const seen = await page.evaluate(() => { let moved = false; for (let n = 0; n < 60; n += 1) { window.__alive.advance(1 / 120); moved ||= document.querySelector('.alive-card').style.transform !== ''; } return { moved, marks: document.querySelectorAll('.alive-layer').length, alone: window.__alive.once() }; });
+      await page.evaluate(() => window.__alive.pause(false));
+      return seen;
+    };
+    expect(await tap('gentle')).toEqual({ moved: true, marks: 0, alone: false });
+    await expect(line(page)).not.toHaveText(/Tap me/);
+    await page.waitForTimeout(200);
+    expect(await tap('still')).toEqual({ moved: false, marks: 0, alone: false });
+    await expect(line(page)).toHaveText('Thank you for being near. It is so much calmer this way.');
+  });
+
+  test('the home page rests, nothing in it loops, and now and then one thing lives for a moment', async ({ page }) => {
+    await open(page);
+    await expect.poll(() => page.evaluate(() => window.__alive.atRest())).toBe(true);
+    await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.effect.getComputedTiming().iterations === Infinity).length)).toBe(0);
+    const moving = () => page.evaluate(() => [...document.querySelectorAll('.world > span, .sun, .alive-face')].filter((el) => el.style.translate || el.style.scale || ['shut'].includes(el.dataset.mood)).length);
+    expect(await moving()).toBe(0);
+    expect(await page.evaluate(() => window.__alive.once())).toBe(true);
+    await expect.poll(moving).toBeLessThanOrEqual(1);
+    await expect.poll(() => page.evaluate(() => window.__alive.atRest())).toBe(true);
+    await expect.poll(moving).toBe(0);
+  });
+
+  test('a find is kept after the first time, can be played again, and is not promised before', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('.ritual-teaser')).toBeVisible();
+    await expect(page.locator('.finds')).toHaveCount(0);
+    for (let i = 0; i < 5; i += 1) await page.locator('.sun').click();
+    await expect(page.locator('.find')).toHaveText(['The sun turned a somersault']);
+    await expect(page.locator('.toast')).toContainText('Found: The sun turned a somersault');
+    await page.reload();
+    await page.locator('.find').click();
+    await expect(page.locator('.find')).toHaveCount(1);
+  });
+
+  test('sound waits until it is asked for', async ({ page }) => {
+    await page.addInitScript(() => { const Real = window.AudioContext; window.__audio = 0; window.AudioContext = class extends Real { constructor(...rest) { super(...rest); window.__audio += 1; } }; });
+    await open(page);
+    await page.locator('.sun').click();
+    await page.locator('.ritual-teaser li').first().click();
+    expect(await page.evaluate(() => window.__audio)).toBe(0);
+    await page.locator('.dock-tab').last().click();
+    await page.getByRole('checkbox', { name: /sound/i }).first().check();
+    await page.locator('.dock-tab').first().click();
+    await page.locator('.sun').click();
+    expect(await page.evaluate(() => window.__audio)).toBe(1);
+  });
+
+  test('the studio character lands again in its new looks, and undo brings the old ones back', async ({ page }) => {
     await open(page);
     await studio(page);
-    const turntable = page.getByRole('slider', { name: 'Turn the character' });
-    await expect(page.locator('.studio-stage.live')).toBeVisible();
-    const angle = async () => Number(await turntable.getAttribute('aria-valuenow'));
-    await turntable.focus();
-    await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
-    await expect.poll(angle).toBe(30);
-    const box = await turntable.boundingBox();
-    await page.mouse.move(box.x + 120, box.y + 120);
-    await page.mouse.down();
-    await page.mouse.move(box.x + 245, box.y + 120, { steps: 5 });
-    await expect.poll(angle).toBe(90);
-    await page.waitForTimeout(150);
-    await page.mouse.up();
+    const face = page.locator('.studio-stage .alive-card img[data-pose="idle"]');
+    await expect(face).toBeVisible({ timeout: 40_000 });
+    const first = await face.getAttribute('src');
     await page.getByRole('button', { name: 'Shuffle' }).click();
-    await expect(page.locator('.studio-shot')).toBeAttached();
-    await expect.poll(angle).toBe(0);
-    await page.getByRole('button', { name: 'Turn by itself' }).click();
-    await expect.poll(angle).toBeGreaterThan(20);
-    await page.getByRole('button', { name: 'Neon light' }).click();
-    await expect(page.locator('.studio-stage')).toHaveClass(/light-neon/);
+    await expect(face).not.toHaveAttribute('src', first, { timeout: 40_000 });
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(face).toHaveAttribute('src', first);
   });
 
   test('a new theme opens from the switch, and the browser bar takes its colour', async ({ page }) => {
@@ -256,12 +312,15 @@ for (const still of ['the device', 'the app']) {
   });
 }
 
-test('with reduced motion even chosen effects are never downloaded, and the settings say why nothing moves', async ({ page }) => {
-  const files = [];
-  page.on('request', (request) => files.push(request.url()));
-  await open(page, { comic: true });
+test('with reduced motion a part still answers in words, nothing is drawn, and the settings say why nothing moves', async ({ page }) => {
+  await open(page);
+  await cabinet(page);
+  await page.locator('.part-card', { hasText: 'The Planner' }).click();
+  await page.locator('.alive-card').click();
+  await expect(page.locator('.alive-line')).toHaveText('Ticked off. What is next in the plan?');
+  await expect(page.locator('.alive-layer')).toHaveCount(0);
+  expect(await page.locator('.alive-card').evaluate((el) => el.style.transform)).toBe('');
+  await page.goto('/');
   await page.locator('.dock-tab').last().click();
   await expect(page.getByText('Your device asks apps to reduce motion')).toBeVisible();
-  await page.waitForTimeout(1800);
-  expect(files.filter((url) => url.includes('sakuga'))).toEqual([]);
 });

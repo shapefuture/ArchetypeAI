@@ -28,7 +28,7 @@ import { authErrorKey } from './core/auth-errors.ts';
 import { sendPasswordReset } from './core/auth.service.ts';
 import { readJournal } from './core/journal.ts';
 import { JournalChart } from './ui/journal-chart.jsx';
-import { react } from './services/react-fx.ts';
+import { puff, saved } from './alive/moments.ts';
 import synastryArt from './assets/synastry-sun-moon.webp';
 
 const ovHead = (title, onClose, extra) => (
@@ -1601,12 +1601,11 @@ export function Journal() {
     const e = { id: Date.now(), at: Date.now(), kind, what: what.trim(), where: where.trim(), part: part.trim(), note: note.trim() };
     // A save that did not fit keeps the draft so nothing typed is lost.
     if (!persist([e, ...readJournal()])) return;
-    react(event.currentTarget, 'saved');
+    saved(event.currentTarget, kind === 'jPattern' || kind === 'jInsight' ? 'bright' : 'soft');
     setWhat(''); setWhere(''); setPart(''); setNote('');
-    try { import('./pal/sfx.ts').then((m) => m.sfx.pop()).catch(() => {}); } catch { /* */ }
     toast('✓ ' + t('savedLocally'));
   };
-  const del = (id, event) => { react(event.currentTarget, 'gone'); persist(readJournal().filter((x) => x.id !== id)); };
+  const del = (id, event) => { puff(event.currentTarget); persist(readJournal().filter((x) => x.id !== id)); };
   const opened = useRef(Date.now()); // entries written since then arrive with a spring
 
   return (

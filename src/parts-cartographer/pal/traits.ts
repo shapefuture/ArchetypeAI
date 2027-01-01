@@ -18,6 +18,8 @@ export interface Traits {
   face: Facewear;
   bow: boolean;
   cheeks: boolean;
+  /** Only on another expression of a character (alive/cast.ts): its resting face, so that its patch stays in place. */
+  rest?: { eyes: EyeStyle; mouth: MouthStyle };
 }
 
 export type Family = "manager" | "firefighter" | "exile" | "resource";

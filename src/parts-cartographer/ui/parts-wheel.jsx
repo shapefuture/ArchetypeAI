@@ -5,7 +5,6 @@ import { FAMILY_LABELS } from '../pal/traits.ts';
 import { WHEEL, wheelSectors, wheelView } from '../core/parts-wheel.ts';
 import { energyText } from '../core/universe-controls.ts';
 import { isExamplePart } from '../core/assessment-routes.ts';
-import { react } from '../services/react-fx.ts';
 import { useDesktop } from './use-desktop.ts';
 
 /* A rim name wraps at its space rather than being cut. */
@@ -30,7 +29,7 @@ export function PartsWheel({ parts, onOpen }) {
           <circle className="wheel-guide" cx={WHEEL.centre} cy={WHEEL.centre} r={(WHEEL.inner + WHEEL.outer) / 2} />
           {sectors.map((sector, i) => {
             const part = byId.get(sector.id);
-            const open = (event) => { react(event.currentTarget, 'choose'); onOpen(sector.id); };
+            const open = () => onOpen(sector.id);
             return (
               <g key={sector.id} role="button" tabIndex={0} className={`wheel-sector f-${sector.family} ${sector.known ? '' : 'unknown'} ${near === sector.id ? 'near' : ''}`} style={{ '--i': i }}
                 aria-label={`${part.name}, ${FAMILY_LABELS[part.family][lang]}, ${t('wheelEnergy')}: ${energyText(part, lang)}`}

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { feeling } from '../alive/moments.ts';
 import { useApp } from '../app.jsx';
 import { Confetti } from '../ui/ui.jsx';
 import { clinicalPartName } from '../core/clinical-display.ts';
@@ -60,6 +61,8 @@ function lapseToday(history, now) {
 }
 
 /* From frozen flat to jagged: each wave repeats every 32 units, so it can run without a seam. */
+/* How each answer is met (alive/moments.ts): from frozen to overflowing. */
+const FEELINGS = ['numb', 'tired', 'calm', 'anxiety', 'anger'];
 const WAVES = ['M0 12H96', 'M0 14q8-5 16 0t16 0 16 0 16 0 16 0 16 0', 'M0 12q8-14 16 0t16 0 16 0 16 0 16 0 16 0', 'M0 12q4-20 8 0t8 0 8 0 8 0 8 0 8 0 8 0 8 0 8 0 8 0 8 0 8 0', 'M0 14l4-11 4 18 4-16 4 13 4-15 4 17 4-13 4 7 4-11 4 18 4-16 4 13 4-15 4 17 4-13 4 7 4-11 4 18 4-16 4 13 4-15 4 17 4-13 4 7'];
 
 export function CheckIn() {
@@ -259,9 +262,10 @@ export function CheckIn() {
         ) : stage === 'arousal' ? (
           <div className="center" style={{ paddingTop: 26 }}>
             <div className="h2">{ui.where}</div>
-            <div className="col mt16" style={{ gap: 8 }} data-quiet="">
+            <div className="col mt16" style={{ gap: 8 }}>
               {ui.arousal.map((label, index) => (
-                <button key={label} className={`btn block mood ${index === 2 ? 'primary' : ''}`} onClick={() => {
+                <button key={label} className={`btn block mood ${index === 2 ? 'primary' : ''}`} onClick={(event) => {
+                  feeling(event.currentTarget, FEELINGS[index]);
                   setArousal(index);
                   setStage('event');
                 }}><svg viewBox="0 0 64 24" width="64" height="24" aria-hidden="true"><path d={WAVES[index]} /></svg>{label}</button>

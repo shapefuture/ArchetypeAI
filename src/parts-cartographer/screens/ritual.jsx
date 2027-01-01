@@ -4,7 +4,8 @@ import { Character } from '../pal/Character.tsx';
 import { Gathering, RitualArt } from '../ui/ink-art.jsx';
 import { Steps } from '../ui/ui.jsx';
 import { addJournalEntry } from '../core/journal.ts';
-import { react } from '../services/react-fx.ts';
+import { hearts } from '../alive/marks.ts';
+import { arrive, saved, together } from '../alive/moments.ts';
 
 /* Five minutes: notice a feeling, ask which part feels it, thank that part. Every field is optional and nothing is
    scored. It keeps what was written only when the person asks for that at the end. */
@@ -24,13 +25,13 @@ export function Ritual() {
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     heading.current?.focus();
-    if (step === 3) react(crowd.current, 'gather');
+    if (step === 3) together(crowd.current);
   }, [step]);
 
   const keep = (event) => {
-    const saved = addJournalEntry({ kind: 'jSensation', what: feeling.trim() || t('ritualT'), part: part?.name });
-    if (!saved) return; // the app says that storage is full; what was written stays on this screen
-    react(event.currentTarget, 'saved');
+    const kept = addJournalEntry({ kind: 'jSensation', what: feeling.trim() || t('ritualT'), part: part?.name });
+    if (!kept) return; // the app says that storage is full; what was written stays on this screen
+    saved(event.currentTarget);
     toast('✓ ' + t('savedLocally'));
     close();
   };
@@ -61,7 +62,7 @@ export function Ritual() {
             <div className="ritual-parts" role="group" aria-label={t('ritual2T')}>
               {parts.map((item) => (
                 <button key={item.id} className={`ritual-part ${item.id === partId ? 'on' : ''} t-${item.family}`} aria-pressed={item.id === partId}
-                  onClick={(event) => { const next = item.id === partId ? null : item.id; setPartId(next); if (next) react(event.currentTarget, 'arrive'); }}>
+                  onClick={(event) => { const next = item.id === partId ? null : item.id; setPartId(next); if (next) { arrive(event.currentTarget, 0.8); hearts(event.clientX || 0, event.clientY - 20 || 0, { n: event.clientX ? 2 : 0, size: 9, spread: 10, rise: 26 }); } }}>
                   <span className="ritual-part-art"><Character traits={item.traits} lite showShadow={false} /></span>
                   <span>{item.name}</span>
                 </button>

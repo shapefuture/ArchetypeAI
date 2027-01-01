@@ -121,6 +121,10 @@ The core implementation specification is [docs/80-20-plan.md](docs/80-20-plan.md
 - **Russian copy** follows the consolidated `src/shared/i18n/strings.ts`. Address the user as «вы», never «ты», and use its terms: «Self-энергия», «сравнение» (synastry), «ИИ-коуч», «потребность», «нагрузка», «копия» (backup), «практика». Reuse an existing string before writing a new one.
 
 <!-- full-plan-delivery:begin -->
+## Motion and touch: one engine (owner decision, 2027-01-01)
+
+Everything that answers a touch lives in `src/parts-cartographer/alive/`, built to the owner's "alive world" rules: whatever can be touched answers, every answer ends and rests, and chance finds are kept. One clock (`clock.ts`), one set of marks (`marks.ts`), one style pack (`pack.ts`). Do not add a second effects library, comic effects or endless loops. Still and the device's reduced motion keep words and states but move nothing; Gentle has no marks and no life of its own; sound is off until asked for.
+
 ## Full-plan delivery continuity
 
 Use `.agents/skills/full-plan-delivery/SKILL.md` for the approved planning/execution process. The entire mission, scope and carried-forward decisions are in `.delivery/mission.json`; the configured live tracker is the only task-status authority.

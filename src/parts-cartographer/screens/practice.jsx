@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../app.jsx';
-import { react } from '../services/react-fx.ts';
+import { done as finished } from '../alive/moments.ts';
 import { store } from '../core/local-store';
 import { myAssignments } from '../core/therapist-link.ts';
 import { EXERCISES, EXERCISE_TYPES, chapterUnlocked, exerciseAccess, ladderRung, startingSuggestion, suggestExercise } from '../../shared/core/data/exercises';
@@ -146,7 +146,7 @@ export function Practice() {
   };
 
   const markDone = (exercise, event) => {
-    react(event.currentTarget, 'saved');
+    finished(event.currentTarget);
     saveState((latest) => (latest.completed.includes(exercise.id) ? latest : { ...latest, completed: [...latest.completed, exercise.id] }));
     setRehearsalLeft(null);
     if (rehearsalTimer.current) clearInterval(rehearsalTimer.current);

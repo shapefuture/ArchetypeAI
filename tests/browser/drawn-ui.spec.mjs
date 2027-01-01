@@ -217,6 +217,34 @@ test.describe('with motion allowed', () => {
   });
 });
 
+/** Where a control on the next page is, and whether it can be seen, on every frame from its first. */
+const watchArrival = (page, name) => page.evaluate((label) => {
+  window.__seen = [];
+  const look = () => {
+    const el = [...document.querySelectorAll('button')].find((button) => button.textContent.includes(label));
+    if (el) {
+      let opacity = 1;
+      for (let node = el; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
+      window.__seen.push(`${Math.round(el.getBoundingClientRect().top)} ${opacity}`);
+    }
+    requestAnimationFrame(look);
+  };
+  look();
+}, name);
+for (const still of ['the device', 'the app']) {
+  test(`with motion off in ${still}, a new page is in place and visible from its first frame`, async ({ page }) => {
+    if (still === 'the app') { await page.emulateMedia({ reducedMotion: 'no-preference' }); await page.addInitScript(() => localStorage.setItem('ifs.sensory.v1', JSON.stringify({ preset: 'still', motion: 'still' }))); }
+    await open(page);
+    await watchArrival(page, 'begin Descent I');
+    await page.getByRole('button', { name: /Start.*147/i }).first().click();
+    await expect(page.getByRole('button', { name: /begin Descent I/ })).toBeVisible();
+    await page.waitForTimeout(600);
+    const seen = await page.evaluate(() => [...new Set(window.__seen)]);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatch(/ 1$/);
+  });
+}
+
 test('with reduced motion even chosen effects are never downloaded, and the settings say why nothing moves', async ({ page }) => {
   const files = [];
   page.on('request', (request) => files.push(request.url()));

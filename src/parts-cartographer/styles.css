@@ -789,14 +789,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .app-main:focus-visible { outline: none; } /* takes focus after a route change; it is not a control */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+  .screen, .overlay, .sheet, .scrim { animation: none !important; }
 }
 .phone[data-motion='still'] *,
 .phone[data-motion='still'] *::before,
 .phone[data-motion='still'] *::after {
-  animation-duration: .01ms !important; animation-iteration-count: 1 !important;
-  transition-duration: .01ms !important; scroll-behavior: auto !important;
+  animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important;
 }
+.phone[data-motion='still'] :is(.screen, .overlay, .sheet, .scrim) { animation: none !important; }
 .phone[data-motion='gentle'] .animate-idle { animation-duration: 4s !important; }
 .phone[data-motion='gentle'] .animate-float { animation-duration: 8s !important; }
 .phone[data-motion='gentle'] .animate-drift { animation-duration: 12s !important; }

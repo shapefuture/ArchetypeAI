@@ -180,12 +180,15 @@
 
 /* ---------- the page arrives, and characters are alive: timings from the supplied app code ---------- */
 /* :where keeps these below every other rule, so a piece with its own entrance keeps it. */
-:where(.screen .scroll > *, .ov-body > *, .sheet-body > *, .home-cols > * > *) { animation: rise .45s cubic-bezier(.22, 1, .36, 1) 10ms backwards; }
-:where(.screen .scroll, .ov-body, .sheet-body, .home-cols > *) > :where(:nth-child(2)) { animation-delay: 50ms; }
-:where(.screen .scroll, .ov-body, .sheet-body, .home-cols > *) > :where(:nth-child(3)) { animation-delay: 90ms; }
-:where(.screen .scroll, .ov-body, .sheet-body, .home-cols > *) > :where(:nth-child(4)) { animation-delay: 130ms; }
-:where(.screen .scroll, .ov-body, .sheet-body, .home-cols > *) > :where(:nth-child(5)) { animation-delay: 170ms; }
-:where(.screen .scroll, .ov-body, .sheet-body, .home-cols > *) > :where(:nth-child(n + 6)) { animation-delay: 210ms; }
+/* With motion off a page is simply there: an entrance cut short would still hide it for its delay and then jump. */
+@media (prefers-reduced-motion: no-preference) {
+  :where(.phone:not([data-motion='still'])) :where(.screen .scroll > *, .ov-body > *, .sheet-body > *, .home-cols > * > *) { animation: rise .45s cubic-bezier(.22, 1, .36, 1) 10ms backwards; }
+  :where(.phone:not([data-motion='still'])) :where(.screen .scroll, .ov-body, .sheet-body, .home-cols > *) > :where(:nth-child(2)) { animation-delay: 50ms; }
+  :where(.phone:not([data-motion='still'])) :where(.screen .scroll, .ov-body, .sheet-body, .home-cols > *) > :where(:nth-child(3)) { animation-delay: 90ms; }
+  :where(.phone:not([data-motion='still'])) :where(.screen .scroll, .ov-body, .sheet-body, .home-cols > *) > :where(:nth-child(4)) { animation-delay: 130ms; }
+  :where(.phone:not([data-motion='still'])) :where(.screen .scroll, .ov-body, .sheet-body, .home-cols > *) > :where(:nth-child(5)) { animation-delay: 170ms; }
+  :where(.phone:not([data-motion='still'])) :where(.screen .scroll, .ov-body, .sheet-body, .home-cols > *) > :where(:nth-child(n + 6)) { animation-delay: 210ms; }
+}
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 /* Breathing and a slight sway, each character at its own moment, so a wall of them never moves in step. */
 .phone[data-motion='lively'] .part-card .pc-art > * { animation: breathe-char 4.2s ease-in-out infinite, micro-sway 7s ease-in-out infinite; }

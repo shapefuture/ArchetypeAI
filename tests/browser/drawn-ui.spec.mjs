@@ -128,8 +128,9 @@ test.describe('with motion allowed', () => {
     await used(page);
     const star = page.locator('.pc-star[aria-pressed="false"]').first();
     await star.click();
-    await page.waitForTimeout(700);
-    expect(await used(page)).toEqual(expect.arrayContaining(['zSlash', 'starNova', 'sfx', 'kira']));
+    // The pack's clock slows down with the drawing, so wait for its last beat and not for a fixed time.
+    await expect.poll(() => page.evaluate(() => window.__fx.includes('kira')), { timeout: 15_000 }).toBe(true);
+    expect(await used(page)).toEqual(expect.arrayContaining(['zSlash', 'starNova', 'sfx']));
     await expect(page.locator('.pc-star[style*="scale"]')).toHaveCount(0);
 
     await page.evaluate(() => { document.querySelector('.phone').dataset.motion = 'still'; });

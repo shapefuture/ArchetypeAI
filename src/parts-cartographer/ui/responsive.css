@@ -124,7 +124,10 @@
   .synastry-art { max-width: 520px; max-height: none; margin-inline: auto; }
   .sheet:has(.studio-stage) { width: min(980px, 94%); }
   .sheet-body:has(> .studio-stage) { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); column-gap: 30px; grid-template-rows: auto auto 1fr auto; }
-  .studio-stage { --alive: 262px; grid-column: 1; } .studio-stage .alive { padding-top: 74px; }
+  .sheet-body:has(> .studio-stage) { --alive: 262px; } .studio-tabs { position: relative; top: auto; } .studio-panel { scroll-margin-top: 0; }
+  .studio-stage { grid-column: 1; position: relative; top: auto; box-shadow: none; } .studio-stage .alive { padding: 74px 16px 16px; }
+  .studio-stage .alive-line { position: relative; bottom: auto; min-height: 66px; margin-top: 16px; padding: 11px 18px; font-size: 14.5px; } .studio-stage .alive-line:not(.said) { opacity: 1; }
+  .studio-panel { max-height: calc(min(88vh, 860px) - 262px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; margin: 0 -8px; padding-inline: 8px; }
   .studio-who { grid-column: 1; } .studio-history { grid-column: 1; }
   .studio-look { grid-column: 2; grid-row: 1 / span 3; min-height: 420px; }
   .studio-foot { grid-column: 1 / -1; bottom: -26px; margin: 16px -26px -26px; padding: 14px 26px 20px; justify-content: flex-end; }

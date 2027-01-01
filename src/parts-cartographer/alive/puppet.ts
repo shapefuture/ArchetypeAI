@@ -321,7 +321,7 @@ export class Puppet {
     this.thinking = true; // once a visit
     const left = this.at(-0.86, -0.9); const u = left.w / 190; const box = within.getBoundingClientRect();
     const side = left.x - 110 * u < box.left + 8 ? 1 : -1; const from = side < 0 ? left : this.at(0.86, -0.9);
-    mark.thought(from.x, from.y, CAST[this.kind].thinks, { size: 13 * u, side, within: box });
+    mark.thought(from.x, from.y, CAST[this.kind].thinks, { size: 13 * u, side, within: box, here: () => !this.gone });
     motif(this.kind, { soft: true, at: 0.4 });
     return true;
   }

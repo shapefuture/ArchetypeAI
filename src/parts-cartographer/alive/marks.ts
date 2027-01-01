@@ -206,11 +206,12 @@ export function gather(x: number, y: number, { n = 10, size = 4.5, life = 1.4, c
   many(n, life, 0.02, layer, (i) => { const a = (i / n) * TAU + rand(-0.12, 0.12); const big = size * rand(0.75, 1.15); return (g, k) => { const s = big * grow(k, 0.2, 0.35); const r = from + (to - from) * k * k; if (s < SMALLEST) return; g.beginPath(); g.arc(x + Math.cos(a + k * 0.35) * r, y + Math.sin(a + k * 0.35) * r, s, 0, TAU); paint(g, col, edge(s, 1.5)); }; });
 }
 /** A thought without words: two or three emblems in a bubble, kept inside `within`. */
-export function thought(x: number, y: number, icons: Emblem[], { size = 11, life = 3, side = -1, within }: Options & { side?: number; within?: { left: number; right: number; top: number } } = {}): void {
+export function thought(x: number, y: number, icons: Emblem[], { size = 11, life = 3, side = -1, within, here = () => true }: Options & { side?: number; within?: { left: number; right: number; top: number }; /** Whether the one who thinks it is still on the page. */ here?: () => boolean } = {}): void {
   const pitch = size * 2.5; const w = pitch * icons.length + size * 1.1; const h = size * 3.1;
   let cx = x + side * (w / 2 + size * 0.9); let cy = y - h / 2 - size * 1.5;
   if (within) { cx = Math.max(within.left + w / 2 + 5, Math.min(within.right - w / 2 - 5, cx)); cy = Math.max(within.top + h / 2 + 5, cy); }
   add(life, (g, k, t) => {
+    if (!here()) return;
     const s = grow(k, 0.1, 0.14); if (s < 0.05) return;
     [0.3, 0.48].forEach((r, i) => { const q = unit((t - i * 0.07) / 0.12) * s; if (q < 0.05) return; g.beginPath(); g.arc(x + side * size * (0.2 + i * 0.75), y - size * (0.35 + i * 0.85), size * r * q, 0, TAU); paint(g, C.paper); });
     const open = unit((t - 0.14) / 0.16) * s; if (open < 0.05) return;

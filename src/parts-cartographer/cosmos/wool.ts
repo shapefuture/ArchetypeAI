@@ -43,6 +43,8 @@ const STAND = `
   p.y = (p.y + foot) * pose.x - foot; p.xz *= 1. + (1. - pose.x) * .55; p.x += (p.y + foot) * pose.y;
   vN = normalize(normalMatrix * n); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);`;
 
+/** How far a place is from the middle of the scarf. Round a bent body it would lie across the mouth, so there it is laid lower and level. */
+const SCARF = '(d.y + .5 + (.42 * d.x + .16) * kCrescent)';
 /** `cloth`: 0 the body itself, 1 its blanket, 2 its scarf. The last two lie on the body, whatever shape it has. */
 export const BODY_VERTEX = `${BODY_GLSL} ${PASS} uniform float cloth;
 void main() {
@@ -52,7 +54,7 @@ void main() {
   vec3 n = normalize(cross(pa - p, pb - p)); if (dot(n, d) < 0.) n = -n;
   vS = float(gl_InstanceID) / max(layers - 1., 1.);
   float hair = mix(.092, .125, kCloud), th = atan(d.x, d.z);
-  if (cloth > 1.5) { float q = (d.y + .5) / .15; p += n * (.04 + .1 * sqrt(max(0., 1. - q * q)) + .012 * sin(th * 30.)); hair = .035; }
+  if (cloth > 1.5) { float q = ${SCARF} / .15; p += n * (.04 + .1 * sqrt(max(0., 1. - q * q)) + .012 * sin(th * 30.)); hair = .035; }
   else if (cloth > .5) { p += n * (.075 + .022 * (sin(th * 9. + d.y * 3.) * .5 + sin(th * 17. - d.y * 5.) * .3) * smoothstep(.6, -.6, d.y)); hair = .03; }
   p += normalize(n + vec3(0., -.22, 0.) * vS) * vS * hair;
   vD = d; vP = p;${STAND}
@@ -114,7 +116,7 @@ void main() {
   vec3 base = wool, deep = shade;
 
   if (cloth > 1.5) { // a knitted scarf
-    if (abs(d.y + .5) > .15 || vS > 0. && fib < .36 + vS * .5) discard;
+    if (abs(${SCARF}) > .15 || vS > 0. && fib < .36 + vS * .5) discard;
     float stripe = step(.62, fract(th * 2.2)); base = mix(yarn, vec3(1., .96, .88), stripe);
     float knit = .86 + .14 * smoothstep(-.4, .5, sin(th * 58. + abs(fract(d.y * 17.) - .5) * 5.));
     finish(plush(base, base * vec3(.66, .55, .72), n, vS, mat, .5) * knit); return;

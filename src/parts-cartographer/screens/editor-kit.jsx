@@ -1,4 +1,4 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { useApp } from '../app.jsx';
 import { BADGES, DYES, EXTRAS, HEADS, KINDS, MOODS, PATTERNS, usualPattern, wear } from '../cosmos/world.ts';
 import { Character } from '../pal/Character.tsx';
@@ -87,6 +87,12 @@ export function StudioTabs({ part, world, onChange }) {
   const [tab, setTab] = useState('who');
   const id = useId();
   const list = useRef(null);
+  const panel = useRef(null);
+  // Another group starts from its beginning, also when the last one was scrolled far down.
+  useLayoutEffect(() => {
+    panel.current.scrollTop = 0;
+    if (panel.current.getBoundingClientRect().top < list.current.getBoundingClientRect().bottom) panel.current.scrollIntoView?.({ block: 'start' });
+  }, [tab]);
   const onKeyDown = (event) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
     if (!step) return;
@@ -102,7 +108,7 @@ export function StudioTabs({ part, world, onChange }) {
           <button key={name} role="tab" id={`${id}-${name}`} aria-selected={tab === name} aria-controls={`${id}-panel`} tabIndex={tab === name ? 0 : -1} onClick={() => setTab(name)}>{t(label)}</button>
         ))}
       </div>
-      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`} className="studio-panel">
+      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`} className="studio-panel" ref={panel}>
         <WorldChoices key={tab} part={part} world={world} onChange={onChange} tab={tab} />
       </div>
     </div>

@@ -250,6 +250,8 @@ test.describe('with motion allowed', () => {
   const apart = (a, b) => a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0) / a.length;
 
   test('in the editor the character changes at once into what is chosen, undo brings it back, and it is saved for the card', async ({ page }) => {
+    const broken = []; // a body whose shader does not compile is simply not there, and nothing else says so
+    page.on('console', (message) => { if (/WebGLProgram|shader/i.test(message.text())) broken.push(message.text()); });
     await open(page);
     await studio(page);
     await expect(page.locator('.alive-view[data-drawn="true"]')).toBeVisible({ timeout: 40_000 });
@@ -269,6 +271,26 @@ test.describe('with motion allowed', () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     const world = await page.evaluate(() => JSON.parse(localStorage.getItem('ifs.parts')).find((part) => part.id === 'seed-planner').traits.world);
     expect(world).toMatchObject({ kind: 'planet', head: 'crown', mood: 'brave', extras: ['ring', 'glasses'] });
+    expect(broken).toEqual([]);
+  });
+
+  test('the character stays in view while the last of its things is chosen, on a phone and on a wide screen', async ({ page }) => {
+    for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+      await page.setViewportSize(size);
+      await open(page);
+      await studio(page);
+      await page.getByRole('tab', { name: 'Things' }).click();
+      const last = page.locator('.try').last();
+      await last.scrollIntoViewIfNeeded();
+      await last.click();
+      await expect(last).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('.studio-stage .alive-card'), `${size.width} px`).toBeInViewport({ ratio: 0.95 });
+      const [stage, choice] = [await page.locator('.studio-stage').boundingBox(), await last.boundingBox()];
+      expect(choice.y >= stage.y + stage.height || choice.x >= stage.x + stage.width, `${size.width} px: the choice is not under the character`).toBe(true);
+      await page.getByRole('tab', { name: 'Colour' }).click();
+      await expect(page.locator('.swatch').first(), `${size.width} px: another group starts from its beginning`).toBeInViewport({ ratio: 0.95 });
+      await expect(page.getByRole('tab', { name: 'Colour' })).toBeInViewport({ ratio: 0.95 });
+    }
   });
 
   test('the one a part protects goes round it like a moon, and the part says who that is', async ({ page }) => {

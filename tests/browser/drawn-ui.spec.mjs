@@ -297,6 +297,18 @@ test.describe('with motion allowed', () => {
     }
   });
 
+  test('nothing jumps when the pictures come: a card that waits for one is as tall as a card that has it', async ({ page }) => {
+    await open(page);
+    await studio(page);
+    await expect(page.locator('.try img').first()).toBeVisible({ timeout: 40_000 });
+    const [filled, waiting] = await page.locator('.try', { has: page.locator('img') }).first().evaluate((card) => {
+      const img = card.querySelector('img'); const tall = () => card.getBoundingClientRect().height; const before = tall();
+      img.replaceWith(Object.assign(document.createElement('span'), { className: 'character-wait' }));
+      return [before, tall()];
+    });
+    expect(waiting).toBeCloseTo(filled, 1);
+  });
+
   test('the one a part protects goes round it like a moon, and the part says who that is', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('ifs.links', JSON.stringify([{ id: 'one', from: 'seed-critic', to: 'seed-hidden', kind: 'protects', note: '', source: 'user', createdAt: new Date().toISOString() }])));
     await open(page);

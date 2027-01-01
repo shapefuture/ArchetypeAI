@@ -18,7 +18,8 @@ export function Character({ part, traits, pose = 'idle', close = false, dead = f
     import('../cosmos/studio').then(({ pictureOf }) => pictureOf(world, glow, { pose, close })).then((src) => { if (active) setImage({ key, src }); }, () => { /* the soft shape stays */ });
     return () => { active = false; };
   }, [key]);
-  return <span className={className} data-character={world.kind} style={{ display: 'block', width: '100%', aspectRatio: '360 / 368', filter: [dead ? 'grayscale(1)' : '', showShadow ? 'drop-shadow(0 6px 5px #0003)' : ''].join(' ') }}>
+  // flow-root: the soft shape's margin stays inside, or the card would be taller until its picture comes.
+  return <span className={className} data-character={world.kind} style={{ display: 'flow-root', width: '100%', aspectRatio: '360 / 368', filter: [dead ? 'grayscale(1)' : '', showShadow ? 'drop-shadow(0 6px 5px #0003)' : ''].join(' ') }}>
     {image ? <img src={image.src} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
       : <span aria-hidden="true" className="character-wait" />}
   </span>;

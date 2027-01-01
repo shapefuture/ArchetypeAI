@@ -12,6 +12,7 @@ import { AI, ResilientAiAdapter } from './core/ai.adapter.ts';
 import { billing } from './core/billing.service.ts';
 import { telemetry } from './core/telemetry.ts';
 import { loadSensoryPreferences, saveSensoryPreferences, selectSensoryPreset, updateSensoryPreference } from './core/sensory-preferences.ts';
+import { afterSeen, readingTime } from './core/toast-time.ts';
 import { ambience, bindAmbienceSignals } from './services/ambience-gate.ts';
 import { navEntry, navOverlay, navSheet, planNavigation, readNavEntry, sameSheet } from './core/navigation-history.ts';
 import { localizeParts, storedParts } from './pal/seed-copy.ts';
@@ -264,11 +265,13 @@ export default function App() {
   useEffect(() => { window.__APP_STATE = state; }, [state]);
 
   const t = useCallback((k) => (STRINGS[k] ? translate(k, lang) : k), [lang]);
+  const toastEnd = useRef(null);
   const toast = useCallback((msg) => {
     setToastMsg(msg);
-    clearTimeout(toast._t);
-    toast._t = setTimeout(() => setToastMsg(null), 2600);
+    toastEnd.current?.();
+    toastEnd.current = afterSeen(readingTime(String(msg)), () => setToastMsg(null));
   }, []);
+  useEffect(() => () => toastEnd.current?.(), []);
 
   // Sample-part text is shown in the reader's language but stored in English (pal/seed-copy.ts).
   const setParts = useCallback((next) => {

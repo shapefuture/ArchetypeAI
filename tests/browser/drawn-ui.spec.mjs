@@ -217,6 +217,17 @@ test.describe('with motion allowed', () => {
   });
 });
 
+test('a message outlasts a page that stands still, and then goes away', async ({ page }) => {
+  await open(page);
+  await studio(page);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('.toast')).toContainText('Saved');
+  await page.evaluate(() => { const end = performance.now() + 3200; while (performance.now() < end); });
+  await page.waitForTimeout(400);
+  expect(await page.locator('.toast').count(), 'still there after 3.2 s in which nobody could read it').toBe(1);
+  await expect(page.locator('.toast')).toHaveCount(0);
+});
+
 /** Where a control on the next page is, and whether it can be seen, on every frame from its first. */
 const watchArrival = (page, name) => page.evaluate((label) => {
   window.__seen = [];

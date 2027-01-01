@@ -9,14 +9,15 @@ export type SensoryPreferences = {
 };
 
 export const SENSORY_PREFERENCES_KEY = 'ifs.sensory.v1';
+/** New people start with the full animations (owner decision, 2027-01-01). System reduced motion still turns them off. */
 export const DEFAULT_SENSORY_PREFERENCES: SensoryPreferences = {
-  preset: 'gentle', motion: 'gentle', sound: false, texture: true, density: 'open',
+  preset: 'lively', motion: 'lively', sound: false, texture: true, density: 'open',
 };
 
 const PRESETS: Record<MotionMode, SensoryPreferences> = {
   still: { preset: 'still', motion: 'still', sound: false, texture: false, density: 'open' },
   gentle: { preset: 'gentle', motion: 'gentle', sound: false, texture: true, density: 'open' },
-  lively: { preset: 'lively', motion: 'lively', sound: false, texture: true, density: 'compact' },
+  lively: { preset: 'lively', motion: 'lively', sound: false, texture: true, density: 'open' },
 };
 
 export function selectSensoryPreset(preset: MotionMode): SensoryPreferences {

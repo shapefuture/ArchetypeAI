@@ -1,5 +1,12 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Character } from '../pal/Character.tsx';
+import { motionNow, react } from '../services/react-fx.ts';
+import sky from '../assets/hero-sky.webp';
+import sun from '../assets/hero-sun.webp';
+import green from '../assets/hero-green.webp';
+import blue from '../assets/hero-blue.webp';
+import fire from '../assets/hero-fire.webp';
+import violet from '../assets/hero-violet.webp';
 
 /* Drawn art shared by screens. The sun is the Self; the characters are always the person's own felt parts. */
 
@@ -53,6 +60,52 @@ export function Gathering({ parts, innerRef }) {
           <Character traits={part.traits} lite showShadow={false} />
         </span>
       ))}
+    </div>
+  );
+}
+
+/* The owner's hero picture, cut into its characters so that each can move: place and width in per cent, and how near it is. */
+const WORLDS = [
+  { id: 'green', src: green, left: 17.88, top: 12.63, width: 15.77, near: 9 }, { id: 'blue', src: blue, left: 68.9, top: 11.59, width: 15.19, near: -11 },
+  { id: 'sun', src: sun, left: 29.43, top: 21.22, width: 42.08, near: 4 }, { id: 'fire', src: fire, left: 10.03, top: 51.56, width: 17.44, near: 15 },
+  { id: 'violet', src: violet, left: 72.89, top: 61.46, width: 15.84, near: -7 },
+];
+/** The night scene on the home page. The worlds drift, lean away from the pointer, and hop when they are touched. */
+export function HeroScene() {
+  const scene = useRef(null);
+  useEffect(() => {
+    const card = scene.current?.parentElement;
+    if (!card) return undefined;
+    const lean = (x, y) => { scene.current?.style.setProperty('--px', x.toFixed(3)); scene.current?.style.setProperty('--py', y.toFixed(3)); };
+    const move = (event) => {
+      if (event.pointerType !== 'mouse' || motionNow() === 'still') return;
+      const box = card.getBoundingClientRect();
+      lean(((event.clientX - box.left) / box.width - 0.5) * 2, ((event.clientY - box.top) / box.height - 0.5) * 2);
+    };
+    const leave = () => lean(0, 0);
+    card.addEventListener('pointermove', move);
+    card.addEventListener('pointerleave', leave);
+    return () => { card.removeEventListener('pointermove', move); card.removeEventListener('pointerleave', leave); };
+  }, []);
+  const poke = (event) => {
+    if (motionNow() === 'still') return;
+    const world = event.currentTarget;
+    react(world, 'poke');
+    world.firstChild.animate?.([
+      { transform: 'scale(1.12, .84)' }, { transform: 'translateY(-26px) scale(.92, 1.12) rotate(-7deg)', offset: 0.34 },
+      { transform: 'scale(1.12, .86)', offset: 0.64 }, { transform: 'translateY(-7px) scale(.98, 1.03)', offset: 0.82 }, { transform: 'none' },
+    ], { duration: 640, easing: 'cubic-bezier(.3, .7, .4, 1)' });
+  };
+  return (
+    <div className="hero-scene" ref={scene} aria-hidden="true">
+      <div className="hero-sky">
+        <img className="hero-stars" src={sky} alt="" width="880" height="491" decoding="async" />
+        {WORLDS.map(({ id, src, left, top, width, near }, i) => (
+          <span key={id} className={`world w-${id}`} style={{ left: `${left}%`, top: `${top}%`, width: `${width}%`, '--near': near, '--i': i }} onPointerDown={poke}>
+            <span><img src={src} alt="" decoding="async" draggable="false" /></span>
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

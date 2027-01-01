@@ -110,22 +110,62 @@ test('no control is too small to tap and nothing draws a pretend phone', async (
 
 test.describe('with motion allowed', () => {
   test.use({ reducedMotion: 'no-preference' });
-  test('pinning a part draws a short reaction that cleans up after itself; Still draws none', async ({ page }) => {
+  /** Counts the pack's effects by name, as the app calls them. */
+  const watch = (page) => page.waitForFunction(() => {
+    const fx = window.SakugaFX;
+    if (!fx || window.__fx) return Boolean(window.__fx);
+    window.__fx = [];
+    for (const [name, effect] of Object.entries(fx)) if (typeof effect === 'function' && !['later', 'add', 'Spring', 'Base', 'define', 'advance'].includes(name)) fx[name] = (...call) => { window.__fx.push(name); return effect(...call); };
+    return true;
+  });
+  const used = (page) => page.evaluate(() => window.__fx.splice(0));
+
+  test('a new person gets the full animations: pinning cuts, gleams and shouts, then leaves nothing behind; Still draws none', async ({ page }) => {
     await open(page);
-    await page.evaluate(() => {
-      window.__layers = 0;
-      new MutationObserver((records) => records.forEach((r) => r.addedNodes.forEach((n) => { if (n.classList?.contains('fx-layer')) window.__layers += 1; }))).observe(document.body, { childList: true });
-    });
+    await watch(page);
     await cabinet(page);
-    const free = page.locator('.pc-star[aria-pressed="false"]').first();
-    await free.click();
-    await expect.poll(() => page.evaluate(() => window.__layers)).toBe(1);
-    await expect(page.locator('canvas.fx-layer')).toHaveCount(0);
+    await page.waitForTimeout(900);
+    await used(page);
+    const star = page.locator('.pc-star[aria-pressed="false"]').first();
+    await star.click();
+    await page.waitForTimeout(700);
+    expect(await used(page)).toEqual(expect.arrayContaining(['zSlash', 'starNova', 'sfx', 'kira']));
+    await expect(page.locator('.pc-star[style*="scale"]')).toHaveCount(0);
 
     await page.evaluate(() => { document.querySelector('.phone').dataset.motion = 'still'; });
-    await free.click();
+    await page.locator('.pc-star').nth(1).click();
     await page.waitForTimeout(300);
-    expect(await page.evaluate(() => window.__layers)).toBe(1);
+    expect(await used(page)).toEqual([]);
+  });
+
+  test('ordinary controls react too: a tab dashes, a button throws shards, a feeling is met softly', async ({ page }) => {
+    await open(page);
+    await watch(page);
+    await page.locator('.dock-tab').nth(1).click();
+    await expect.poll(() => page.evaluate(() => window.__fx.includes('afterimageDash'))).toBe(true);
+    await page.locator('.dock-tab').first().click();
+    await page.waitForTimeout(500);
+    await used(page);
+    await page.locator('.ritual-teaser .btn.primary').click();
+    await expect.poll(() => page.evaluate(() => window.__fx.includes('shards'))).toBe(true);
+    await page.goto('/?go=checkin');
+    await watch(page);
+    await page.waitForTimeout(500);
+    await used(page);
+    await page.locator('.mood').first().click();
+    await page.waitForTimeout(400);
+    expect(await used(page)).toEqual(['ring']);
+  });
+
+  test('the home worlds float on their own and hop when touched', async ({ page }) => {
+    await open(page);
+    await watch(page);
+    const world = page.locator('.world.w-sun img');
+    const at = () => world.evaluate((img) => getComputedStyle(img).transform);
+    const first = await at();
+    await expect.poll(at).not.toBe(first);
+    await page.locator('.world.w-fire').dispatchEvent('pointerdown');
+    await expect.poll(() => page.evaluate(() => window.__fx.includes('ring'))).toBe(true);
   });
 
   test('a new theme opens from the switch, and the browser bar takes its colour', async ({ page }) => {
@@ -142,4 +182,14 @@ test.describe('with motion allowed', () => {
     await expect(page.locator('.phone')).toHaveAttribute('data-theme', 'light');
     expect(await page.evaluate(() => window.__reveals)).toBe(1);
   });
+});
+
+test('with reduced motion the effects are never even downloaded, and the settings say why nothing moves', async ({ page }) => {
+  const files = [];
+  page.on('request', (request) => files.push(request.url()));
+  await open(page);
+  await page.locator('.dock-tab').last().click();
+  await expect(page.getByText('Your device asks apps to reduce motion')).toBeVisible();
+  await page.waitForTimeout(1800);
+  expect(files.filter((url) => url.includes('sakuga'))).toEqual([]);
 });

@@ -462,7 +462,12 @@ export function Chemistry({ from }) {
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
   const outcome = useRef(null);
-  useEffect(() => { if (result) react(outcome.current, 'meet'); }, [result]);
+  // The result opens under a long list, so it is brought into view before the two parts meet.
+  useEffect(() => {
+    if (!result) return;
+    outcome.current?.scrollIntoView?.({ block: 'center' });
+    react(outcome.current?.querySelector('.pair') ?? outcome.current, 'meet');
+  }, [result]);
 
   const toggle = (id) => {
     setResult(null);

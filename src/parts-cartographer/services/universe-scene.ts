@@ -30,7 +30,8 @@ export interface UniverseAPI {
   focus(id: string | null): void;
   xrSupported(): Promise<boolean>;
   enterXR(): Promise<void>;
-  onPick(cb: (id: string) => void): void;
+  /** `x` and `y` are where the person pressed, in page pixels. */
+  onPick(cb: (id: string, x?: number, y?: number) => void): void;
   resize(): void;
   setMotionMode(mode: MotionMode): void;
   /** Threads between related parts, and a label over each complex. Shown only while links are visible. */
@@ -503,7 +504,7 @@ export function initUniverse(host: HTMLElement, isDark: boolean, initialMotionMo
   // interaction
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  let pickCb: ((id: string) => void) | null = null;
+  let pickCb: ((id: string, x?: number, y?: number) => void) | null = null;
   let running = true;
   let t = 0;
   let pointerStart: { x: number; y: number } | null = null;
@@ -521,7 +522,7 @@ export function initUniverse(host: HTMLElement, isDark: boolean, initialMotionMo
     ndc.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
     ray.setFromCamera(ndc, camera);
     const hit = ray.intersectObjects(meshes, false)[0];
-    if (hit && pickCb) pickCb(hit.object.userData.partId);
+    if (hit && pickCb) pickCb(hit.object.userData.partId, event.clientX, event.clientY);
   };
   renderer.domElement.addEventListener('pointerdown', onPointerStart);
   renderer.domElement.addEventListener('pointerup', onPointer);

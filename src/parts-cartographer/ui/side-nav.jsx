@@ -45,7 +45,7 @@ export function SideNav({ inert, onMapHover }) {
     { id: 'report', label: t('report'), on: !page && state === 'assessment-results', go: () => screen(reportScreen(Boolean(profile), Boolean(store.load(ROUTE_KEYS.parts2.result, null))))() },
   ];
   const item = ({ id, label, on, go: act, locked }) => (
-    <button key={id} className={`side-item ${on ? 'on' : ''}`} aria-current={on ? 'page' : undefined} onClick={act}
+    <button key={id} className={`side-item ${on ? 'on' : ''}`} aria-current={on ? 'page' : undefined} onClick={act} data-fx={id === 'universe' && !on ? 'dive' : undefined}
       onPointerEnter={id === 'universe' ? onMapHover : undefined}>
       <Icon name={id} /><span className="grow">{label}</span>{locked && <span aria-hidden="true" style={{ fontSize: 11 }}>🔒</span>}
     </button>

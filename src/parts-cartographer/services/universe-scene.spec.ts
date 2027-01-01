@@ -371,7 +371,7 @@ describe('universe interaction', () => {
 
     pointer(canvas, 'pointerdown', 50, 50);
     pointer(canvas, 'pointerup', 55, 54); // within 8 px: a tap
-    expect(picked).toHaveBeenCalledWith('critic');
+    expect(picked).toHaveBeenCalledWith('critic', expect.any(Number), expect.any(Number));
 
     picked.mockClear();
     pointer(canvas, 'pointerdown', 50, 50);

@@ -3,7 +3,8 @@ import { flushSync } from 'react-dom';
 import { ModalLayer } from './ui/modal-layer.jsx';
 import { SideNav } from './ui/side-nav.jsx';
 import { useDesktop } from './ui/use-desktop.ts';
-import { revealFromFocus } from './services/react-fx.ts';
+import { react, reactAt, revealFromFocus, warmEffects } from './services/react-fx.ts';
+import { installPressEffects } from './services/press-fx.ts';
 import { store, KEYS } from './core/local-store';
 import { REMINDERS_KEY, readReminderSettings, reminderDecision } from './core/reminder-policy.ts';
 import { auth } from './core/auth.service.ts';
@@ -148,6 +149,16 @@ export default function App() {
   const [overlay, setOverlay] = useState(null); // string | {kind, ...payload}
   const [sheet, setSheet] = useState(null);      // {type, ...}
   const [toastMsg, setToastMsg] = useState(null);
+  const toastEl = useRef(null);
+  useEffect(() => { if (toastMsg) react(toastEl.current, 'toast'); }, [toastMsg]);
+  useEffect(() => installPressEffects(), []);
+  // The effects are a separate file. It is fetched once the page is idle, and never for someone who chose stillness.
+  useEffect(() => {
+    if (sensory.motion === 'still' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const load = () => { warmEffects().catch(() => { /* decoration only */ }); };
+    const idle = window.requestIdleCallback ? window.requestIdleCallback(load, { timeout: 1500 }) : setTimeout(load, 400);
+    return () => (window.cancelIdleCallback ?? clearTimeout)(idle);
+  }, [sensory.motion]);
   const [uniError, setUniError] = useState(false);
   const [deferredInstall, setDeferredInstall] = useState(null);
   const uniRef = useRef(null); // UniverseAPI once inited
@@ -436,7 +447,7 @@ export default function App() {
       if (!uniRef.current) uniRef.current = mod.initUniverse(host, theme === 'dark', sensory.motion);
       uniRef.current.setMotionMode(sensory.motion);
       uniRef.current.setParts(shownParts);
-      uniRef.current.onPick((id) => setSheet({ type: 'part', id }));
+      uniRef.current.onPick((id, x, y) => { if (x !== undefined) reactAt({ x: x - 24, y: y - 24, w: 48, h: 48 }, 'pick'); setSheet({ type: 'part', id }); });
       uniRef.current.wake();
       uniRef.current.resize();
       setUniReady(true);
@@ -567,7 +578,7 @@ export default function App() {
             {showDock && <Dock onSkyHover={prefetchUni} />}
           </div>
 
-          {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
+          {toastMsg && <div className="toast" role="status" ref={toastEl}>{toastMsg}</div>}
 
           {sheetEl && <ModalLayer label={t('parts')} onClose={() => setSheet(null)}><RouteBoundary resetKey={sheet?.type}><Suspense fallback={<Loading />}>{sheetEl}</Suspense></RouteBoundary></ModalLayer>}
           {ov && <ModalLayer key={`${user?.linked ? user.uid : 'guest'}:${typeof overlay === 'string' ? overlay : overlay?.kind}`} label={t(overlayLabelKey(typeof overlay === 'string' ? overlay : overlay?.kind))} modal={!pageBesideMenu} onClose={() => setOverlay(null)}><RouteBoundary resetKey={typeof overlay === 'string' ? overlay : overlay?.kind}><Suspense fallback={<Loading />}>{ov}</Suspense></RouteBoundary></ModalLayer>}

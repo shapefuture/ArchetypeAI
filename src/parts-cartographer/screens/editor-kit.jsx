@@ -97,7 +97,7 @@ export function PartStage({ traits, family, name, stageRef, onShuffle, onUndo })
       <i className="studio-light" aria-hidden="true" />
       <i className="studio-floor" aria-hidden="true" />
       <div className={`studio-camera ${view}`} ref={stageRef}>
-        <div className={hops.current.n ? `hop-${hops.current.n % 2}` : ''}><Character traits={traits} showShadow={false} look={look} keepLast /></div>
+        <div className={hops.current.n ? `hop-${hops.current.n % 2}` : ''}><div className="studio-sway"><div className="studio-breathe"><Character traits={traits} showShadow={false} look={look} keepLast /></div></div></div>
       </div>
       <b className="studio-name">{name}</b>
       <div className="studio-tools">

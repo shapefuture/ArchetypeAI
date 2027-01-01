@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { react } from '../services/react-fx.ts';
 import { useApp } from '../app.jsx';
 import { Confetti } from '../ui/ui.jsx';
 import { clinicalPartName } from '../core/clinical-display.ts';
@@ -260,10 +259,9 @@ export function CheckIn() {
         ) : stage === 'arousal' ? (
           <div className="center" style={{ paddingTop: 26 }}>
             <div className="h2">{ui.where}</div>
-            <div className="col mt16" style={{ gap: 8 }}>
+            <div className="col mt16" style={{ gap: 8 }} data-quiet="">
               {ui.arousal.map((label, index) => (
-                <button key={label} className={`btn block mood ${index === 2 ? 'primary' : ''}`} onClick={(event) => {
-                  react(event.currentTarget, 'saved');
+                <button key={label} className={`btn block mood ${index === 2 ? 'primary' : ''}`} onClick={() => {
                   setArousal(index);
                   setStage('event');
                 }}><svg viewBox="0 0 64 24" width="64" height="24" aria-hidden="true"><path d={WAVES[index]} /></svg>{label}</button>

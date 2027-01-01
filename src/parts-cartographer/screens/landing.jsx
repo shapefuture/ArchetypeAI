@@ -13,9 +13,8 @@ import { downloadText } from '../core/file-download';
 import { ROUTE_KEYS, isExamplePart, isSampleProfile, primaryRoutes, reportScreen, secondaryRoutes } from '../core/assessment-routes.ts';
 import { requestFocus } from '../core/focus-request.ts';
 import { energyKnown } from '../core/universe-controls.ts';
-import { OrbitArt, RitualArt, SunMascot, Twinkles } from '../ui/ink-art.jsx';
+import { HeroScene, OrbitArt, RitualArt, SunMascot, Twinkles } from '../ui/ink-art.jsx';
 import { react } from '../services/react-fx.ts';
-import heroArt from '../assets/hero-inner-universe.webp';
 
 /* ═══════════ loading (shown only while local content is not yet ready; no timed wait) ═══════════ */
 export function Loading() {
@@ -206,7 +205,7 @@ function BaseTab() {
             <p className="sub">{t('heroB')}</p>
             <button className="btn primary mt12" onClick={() => go('cabinet')}>{t('heroGo')} →</button>
           </div>
-          <img src={heroArt} alt="" width="880" height="491" decoding="async" />
+          <HeroScene />
           <Twinkles />
         </section>
       )}
@@ -451,6 +450,8 @@ function YouTab() {
         </p>
       )}
       <div className="card sensory-card">
+        {/* Why nothing moves, when the device itself asked for that. */}
+        {window.matchMedia?.('(prefers-reduced-motion: reduce)').matches && <p className="sub mb8" role="note"><b>{t('deviceStill')}</b></p>}
         <div className="sensory-label mb8">{t('sensoryPresets')}</div>
         <div role="group" aria-label={t('sensoryPresets')} className="seg sensory-segment">
           {['still', 'gentle', 'lively'].map((preset) => (

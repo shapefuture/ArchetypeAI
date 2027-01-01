@@ -2,7 +2,6 @@
    Every animation here is transform or opacity only; still mode and reduced motion cut them to their last frame. */
 .t-manager { --tint: var(--t-manager); } .t-firefighter { --tint: var(--t-firefighter); }
 .t-exile { --tint: var(--t-exile); } .t-resource { --tint: var(--t-resource); }
-canvas.fx-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 1000; }
 .mascot { flex: 0 0 auto; }
 .mascot .sun-rays { transform-origin: 48px 42px; animation: sun-turn 26s linear infinite; }
 @keyframes sun-turn { to { transform: rotate(360deg); } }
@@ -14,7 +13,20 @@ canvas.fx-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointe
 .hero { position: relative; overflow: hidden; padding: 0; background: #191A4A; border: 1.5px solid var(--outline); box-shadow: none; }
 .hero-copy { padding: 22px 20px 4px; }
 .hero-copy .h2 { font-size: 26px; margin: 8px 0; }
-.hero > img { display: block; width: 100%; height: 178px; object-fit: cover; margin-top: 4px; }
+/* The picture fills its box like object-fit: cover, but each world in it moves on its own. */
+.hero-scene { position: relative; overflow: hidden; height: 186px; margin-top: 4px; container-type: size; }
+.hero-sky { position: absolute; left: 50%; top: 50%; width: max(100cqw, 179.2cqh); aspect-ratio: 880 / 491; transform: translate(-50%, -50%); }
+.hero-stars { position: absolute; inset: 0; width: 100%; height: 100%; animation: orbit-drift 14s ease-in-out infinite; }
+@keyframes orbit-drift { 0%, 100% { transform: scale(1.04) translateX(-1.1%); } 50% { transform: scale(1.08) translateX(1.1%) rotate(.8deg); } }
+.world { position: absolute; cursor: pointer; touch-action: manipulation; translate: calc(var(--px, 0) * var(--near) * 1px) calc(var(--py, 0) * var(--near) * .6px); transition: translate .5s cubic-bezier(.2, .8, .2, 1); }
+.world > span { display: block; transform-origin: 50% 90%; animation: world-in var(--spring) calc(120ms + var(--i) * 110ms) backwards; }
+.world img { display: block; width: 100%; height: auto; transform-origin: 50% 90%; animation: world-float 5.2s ease-in-out infinite; animation-delay: calc(var(--i) * -1.3s); }
+.w-sun img { animation: world-breathe 4.2s ease-in-out infinite; } .w-fire img { animation-name: world-rock; animation-duration: 2.9s; }
+@keyframes world-in { from { transform: scale(0) rotate(-40deg); } }
+@keyframes world-float { 0%, 100% { transform: translateY(5%) rotate(-5deg); } 50% { transform: translateY(-9%) rotate(6deg); } }
+@keyframes world-breathe { 0%, 100% { transform: scale(1.015, .97); } 50% { transform: translateY(-3%) scale(.99, 1.04); } }
+@keyframes world-rock { 0%, 100% { transform: translateY(2%) rotate(-7deg) scale(1.02, .97); } 50% { transform: translateY(-7%) rotate(8deg) scale(.98, 1.04); } }
+[data-ambience='paused'] :is(.hero-stars, .world img, .part-card .pc-art > *, .studio-sway, .studio-breathe) { animation-play-state: paused; }
 .synastry-art { display: block; width: 100%; height: auto; max-height: 200px; object-fit: cover; border-radius: 22px; border: 1.5px solid var(--outline); }
 
 .orbit-art { position: relative; width: 100%; max-width: 330px; margin: 0 auto; aspect-ratio: 320 / 210; }
@@ -133,6 +145,27 @@ canvas.fx-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointe
 .studio-foot { position: sticky; bottom: -34px; margin: 16px -20px -34px; padding: 12px 20px 26px; gap: 10px; background: var(--bg); border-top: 1px solid var(--line); z-index: 3; }
 
 .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ---------- the page arrives, and characters are alive ---------- */
+/* :where keeps these below every other rule, so a piece with its own entrance keeps it. */
+:where(.screen .scroll > *, .ov-body > *, .sheet-body > *, .home-cols > * > *) { animation: rise .52s var(--rise, cubic-bezier(.2, 1.3, .35, 1)) backwards; }
+:where(.screen .scroll, .ov-body, .sheet-body, .home-cols > *) > :where(:nth-child(2)) { animation-delay: 55ms; }
+:where(.screen .scroll, .ov-body, .sheet-body, .home-cols > *) > :where(:nth-child(3)) { animation-delay: 110ms; }
+:where(.screen .scroll, .ov-body, .sheet-body, .home-cols > *) > :where(:nth-child(4)) { animation-delay: 165ms; }
+:where(.screen .scroll, .ov-body, .sheet-body, .home-cols > *) > :where(:nth-child(n + 5)) { animation-delay: 220ms; }
+@keyframes rise { from { opacity: 0; transform: translateY(30px) scale(.975); } }
+.phone[data-motion='lively'] .part-card .pc-art > * { animation: idle 2.9s ease-in-out infinite; }
+.phone[data-motion='lively'] .part-card:nth-child(3n + 2) .pc-art > * { animation-duration: 3.4s; animation-delay: -1.1s; }
+.phone[data-motion='lively'] .part-card:nth-child(3n) .pc-art > * { animation-duration: 3.1s; animation-delay: -2s; }
+@media (hover: hover) { .phone[data-motion='lively'] .part-card:hover .pc-art > * { animation: wig .34s ease-in-out infinite; } }
+.studio-sway { animation: turntable 9s ease-in-out infinite; transform-origin: 50% 90%; }
+.studio-breathe { animation: stage-breathe 4.2s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes turntable { 0%, 100% { transform: perspective(900px) rotateY(-16deg) rotate(-.6deg); } 50% { transform: perspective(900px) rotateY(16deg) rotate(.6deg); } }
+@keyframes stage-breathe { 0%, 100% { transform: scale(1.01, .985); } 50% { transform: translateY(-5px) scale(.99, 1.025); } }
+.studio-light { animation: rim-pulse 3.2s ease-in-out infinite; }
+@keyframes rim-pulse { 0%, 100% { scale: 1; } 50% { scale: 1.07; } }
+.portrait .plush, .synastry-art { animation: img-in .7s cubic-bezier(.22, 1, .36, 1) backwards; }
+@keyframes img-in { from { opacity: 0; transform: scale(1.06); filter: blur(6px); } }
 
 /* ---------- small moments ---------- */
 .twinkles { position: absolute; inset: 0; pointer-events: none; }

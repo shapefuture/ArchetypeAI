@@ -111,7 +111,7 @@ function GroundScreen({ T, tx, input, setSteadiness, setLighter, onNext, onSkip,
   return (
     <Frame {...frame} title={T('steadyQ')} onNext={steady ? onNext : null}>
       <p className="p2-note">{T('notDiagnosis')}</p>
-      <div className="p2-choices" role="radiogroup" aria-label={T('steadyQ')}>
+      <div className="p2-choices" role="radiogroup" aria-label={T('steadyQ')} data-quiet="">
         {[1, 2, 3, 4, 5].map((value) => (
           <button key={value} type="button" role="radio" aria-checked={steady === value} className={`btn p2-choice${steady === value ? ' on' : ''}`}
             onClick={() => setSteadiness(value)}>
@@ -267,7 +267,7 @@ function ExileScreen({ T, tx, frame, screen, input, commit, onNext }) {
   return (
     <Frame {...frame} title={tx(EXILE_COPY[exile].name)} kicker={`${tx(EXILE_COPY[exile].feeling)} · ${tx(EXILE_COPY[exile].belief)}`} onNext={() => onNext({ level })} nextDisabled={level === null}>
       <p className="p2-kicker">{T('levelQ')}</p>
-      <div className="p2-choices" role="radiogroup" aria-label={T('levelQ')}>
+      <div className="p2-choices" role="radiogroup" aria-label={T('levelQ')} data-quiet="">
         {[1, 2, 3, 4, 5].map((value) => (
           <button key={value} type="button" role="radio" aria-checked={level === value} className={`btn p2-choice${level === value ? ' on' : ''}`}
             onClick={() => commit('exileLevel', exile, value)}>{value}. {tx(UI_COPY.levelLabels)[value - 1]}</button>
@@ -302,7 +302,7 @@ function BlendScreen({ T, tx, frame, screen, input, setBlending }) {
   const chosen = input.blending[key];
   return (
     <Frame {...frame} title={name} kicker={T('feelQ')} onNext={null}>
-      <div className="p2-choices" role="radiogroup" aria-label={T('feelQ')}>
+      <div className="p2-choices" role="radiogroup" aria-label={T('feelQ')} data-quiet="">
         {BLENDING_OPTIONS.map((value) => (
           <button key={value} type="button" role="radio" aria-checked={chosen === value} className={`btn p2-choice${chosen === value ? ' on' : ''}`}
             onClick={() => setBlending(key, value)}>{tx(BLENDING_COPY[value])}</button>
@@ -500,7 +500,8 @@ function ResultBody({ T, tx, locale, result }) {
   const cast = useMemo(() => buildParts2UniverseParts(result, locale), [result, locale]);
   const face = (key) => cast[result.parts.findIndex((part) => part.key === key)];
   const crowd = useRef(null);
-  useEffect(() => react(crowd.current, 'gather'), []);
+  // No celebration beside a message that offers support.
+  useEffect(() => { if (!result.supportPrompt) react(crowd.current, 'gather'); }, [result.supportPrompt]);
   return (
     <>
       {cast.length > 0 ? <Gathering parts={cast} innerRef={crowd} /> : null}

@@ -14,8 +14,13 @@ export function ModalLayer({ children, label, onClose, modal = true }) {
     const focusable = () => [...node.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
       .filter((element) => !element.disabled && element.getClientRects().length > 0);
     let settled = false; // lazy content replaces a loading screen once; after that a page lets focus go to the menu
+    let placed = false; // focus was moved here once
     const focus = () => {
-      if (node.contains(document.activeElement) || (!modal && settled)) return;
+      const active = document.activeElement;
+      if (node.contains(active)) return;
+      // A page beside the menu never takes focus back from where the person went, even if its content is still loading.
+      if (!modal && (settled || (placed && active && active !== document.body))) return;
+      placed = true;
       const first = focusable()[0];
       settled = Boolean(first);
       (first ?? node).focus();

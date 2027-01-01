@@ -60,6 +60,22 @@ test('the menu stays usable beside a page, by pointer and by keyboard, and Back 
   await expect(page.locator('.part-card').first()).toBeVisible();
 });
 
+test('a page that is still loading does not take focus back from the menu', async ({ page }) => {
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route(/assets\/overlays-.*\.js/, async (route) => { await held; await route.continue(); });
+  await open(page);
+  await visit(page, 'Journal');
+  await expect(page.getByRole('dialog', { name: 'Journal' })).toBeVisible();
+  const practice = menu(page).getByRole('button', { name: 'Practice' });
+  await practice.focus();
+  release();
+  await expect(page.getByRole('dialog', { name: 'Journal' }).locator('textarea').first()).toBeVisible();
+  await expect(practice).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Practice' })).toBeVisible();
+});
+
 test('a part opens as a dialog that holds focus and covers the menu; Escape closes it', async ({ page }) => {
   await open(page);
   await visit(page, 'Cabinet');

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { add, advance, atRest, clockNow, each, lab, later, Spring } from './clock';
+import { add, advance, atRest, clearMarks, clockNow, each, lab, later, Spring } from './clock';
 
 const page = (motion: string) => { document.body.innerHTML = `<div class="phone" data-motion="${motion}"></div>`; };
 const run = (seconds: number) => { for (let i = 0; i < seconds * 60; i += 1) advance(1 / 60); };
@@ -43,6 +43,13 @@ describe('the clock', () => {
     add(1, () => undefined);
     expect(document.querySelector('.alive-layer')).not.toBeNull();
   });
+});
+it('takes the marks away when the page turns', () => {
+  add(30, () => undefined);
+  clearMarks();
+  run(0.1);
+  expect(document.querySelector('.alive-layer')).toBeNull();
+  expect(atRest()).toBe(true);
 });
 describe('a spring', () => {
   it('reaches its target and rests there, at any frame rate', () => {

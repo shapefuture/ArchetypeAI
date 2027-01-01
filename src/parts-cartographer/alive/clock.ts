@@ -53,9 +53,13 @@ export function dropLayer(layer: Layer): void { layer.live = []; layers.delete(l
 export function add(life: number, draw: Draw, layer?: Layer): void {
   if (motionNow() !== 'lively' || document.hidden) return;
   catchUp();
-  (layer ?? frontLayer()).live.push({ t: 0, life, draw });
+  const on = layer ?? frontLayer();
+  on.live.push({ t: 0, life, draw });
+  on.dirty = true;
   start();
 }
+/** Takes every mark off the page at once: it has turned to another. */
+export function clearMarks(): void { for (const layer of layers) layer.live = []; }
 /** Runs once after `ms` on the clock. Returns a way to cancel it. */
 export function later(ms: number, run: () => void): () => void {
   catchUp();

@@ -630,7 +630,6 @@ export const STRINGS = {
   findsB: s('What you came across by chance stays here and can be played again. There is nothing to collect.', 'То, что нашлось случайно, остаётся здесь, и это можно повторить. Собирать ничего не нужно.'),
   findNew: s('Found', 'Находка'),
   find_hug: s('A hug', 'Объятие'),
-  find_thought: s('A thought', 'О чём думает'),
   find_guest: s('A guest looked in', 'Заглянул гость'),
   find_purr: s('A purr', 'Мурлыканье'),
   find_sun: s('The sun turned a somersault', 'Солнце кувыркнулось'),

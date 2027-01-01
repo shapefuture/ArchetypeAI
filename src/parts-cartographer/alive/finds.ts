@@ -11,7 +11,6 @@ export const FINDS_KEY = 'INNERVERSE_FINDS_V1';
 /** A find is a kind of moment, and for some of them which character it was with: 'hug:critic', 'sun'. */
 const MOMENTS: Record<string, { emblem: Emblem; replay: (who: Kind) => void }> = {
   hug: { emblem: 'heart', replay: (who) => { motif(who); sfx.heart(3); } },
-  thought: { emblem: 'swirl', replay: (who) => motif(who, { soft: true }) },
   guest: { emblem: 'star', replay: (who) => { motif(who); sfx.star(3); } },
   purr: { emblem: 'leaf', replay: (who) => { sfx.purr(); motif(who, { soft: true, at: 0.3 }); } },
   sun: { emblem: 'star', replay: () => { sfx.boing(); sfx.confetti(10); } },

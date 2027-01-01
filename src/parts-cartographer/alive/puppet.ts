@@ -317,7 +317,6 @@ export class Puppet {
     const side = left.x - 110 * u < box.left + 8 ? 1 : -1; const from = side < 0 ? left : this.at(0.86, -0.9);
     mark.thought(from.x, from.y, CAST[this.kind].thinks, { size: 13 * u, side, within: box });
     motif(this.kind, { soft: true, at: 0.4 });
-    found(`thought:${this.kind}`);
     return true;
   }
   /** One small thing, then rest: mostly a blink, else a breath, a look aside, a sigh, a hum. */
@@ -331,7 +330,7 @@ export class Puppet {
     else { const q = this.at(0.7, -0.8); motif(this.kind, { soft: true }); mark.leaf(q.x, q.y, { size: 6 }); this.kick(() => { this.tilt.v = 22; }); }
     return true;
   }
-  /** It has just come, or its looks have changed: it lands, in a little dust. */
+  /** It has just come, or its looks have changed: one hop, and it lands in a little dust. */
   arrive(withSun = false): void {
     // Its picture can be ready late, after it was touched: the answer that has begun goes on.
     if (this.el.root.dataset.act !== 'rest') return;
@@ -343,7 +342,8 @@ export class Puppet {
       mark.confetti(c.x, c.y, { n: 20, size: 8.5 * u, far: 130 * u, fall: 120 * u, arc: Math.PI * 1.9, life: 1.15 });
       return;
     }
-    if (motionNow() !== 'still') { this.height = Math.max(this.height, 34 * u); this.rise = 0; this.squash.x = 1.08; this.wake(); }
+    this.kick(() => { this.squash.x = 0.9; });
+    this.jump(330 * Math.min(1.3, u));
   }
 
   /* ---------- the body ---------- */

@@ -4,7 +4,7 @@ import { ModalLayer } from './ui/modal-layer.jsx';
 import { SideNav } from './ui/side-nav.jsx';
 import { useDesktop } from './ui/use-desktop.ts';
 import { installPress } from './alive/body.ts';
-import { lab } from './alive/clock.ts';
+import { clearMarks, lab } from './alive/clock.ts';
 import { liveOnce, startDirector } from './alive/director.ts';
 import { finds, onFinds } from './alive/finds.ts';
 import { installUnfolding } from './alive/moments.ts';
@@ -343,6 +343,7 @@ export default function App() {
   const [direction, setDirection] = useState('forward');
   const go = useCallback((next) => {
     setDirection(next === 'intro' ? 'back' : 'forward');
+    clearMarks();
     setState(next);
     telemetry.record('state', next);
     // leaving universe only sleeps it (instant re-entry)

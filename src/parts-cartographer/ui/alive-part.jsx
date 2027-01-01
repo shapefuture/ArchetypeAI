@@ -78,12 +78,13 @@ export function AlivePart({ part, apiRef, speaks = true, arrives = false, classN
     const leave = enrol({ el: root.current, act: () => made.ambient(), think: () => made.think(stage) });
     return () => { leave(); made.dispose(); puppet.current = null; };
   }, [kind, guest?.id]);
-  // It lands when it comes, and again when its looks change.
+  // It hops when it comes, once the panel it is on has stopped sliding, and again when its looks change.
   const landed = useRef('');
   useEffect(() => {
     if (!faces.own.idle || landed.current === faces.key) return;
     landed.current = faces.key;
-    puppet.current?.arrive(arrives);
+    const sliding = root.current.closest('.sheet')?.getAnimations?.() ?? [];
+    Promise.allSettled(sliding.map((one) => one.finished)).then(() => puppet.current?.arrive(arrives));
   }, [faces]);
   useImperativeHandle(apiRef, () => ({ arrive: (sun) => puppet.current?.arrive(sun) }), []);
 

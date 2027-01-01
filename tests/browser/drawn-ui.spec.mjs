@@ -323,6 +323,8 @@ test.describe('with motion allowed', () => {
 });
 
 test('on the 3D map everybody is there, and a tap opens the one that was touched', async ({ page }) => {
+  // Here the map draws as on a device with a graphics chip: every character in its own wool. Other tests see the lighter map.
+  await page.addInitScript(() => { const real = WebGL2RenderingContext.prototype.getParameter; WebGL2RenderingContext.prototype.getParameter = function getParameter(name) { return name === 37446 ? 'A graphics chip' : real.call(this, name); }; });
   await open(page);
   await page.goto('/?go=universe');
   const map = page.locator('canvas[data-characters]');

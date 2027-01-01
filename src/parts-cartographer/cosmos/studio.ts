@@ -58,8 +58,8 @@ export function paint(canvas: HTMLCanvasElement, beings: Being[], frame: Frame, 
 }
 
 /* ---------- pictures for cards ---------- */
-const CARD = { width: 360, height: 368 };
-const WHOLE: Frame = { height: 2.68, bottom: -0.24 };
+export const CARD = { width: 360, height: 368 };
+export const WHOLE: Frame = { height: 2.68, bottom: -0.24 };
 /** Closer, for choosing a face. */
 const PORTRAIT: Frame = { height: 1.96, bottom: -0.1 };
 const pictures = new Map<string, Promise<string>>();

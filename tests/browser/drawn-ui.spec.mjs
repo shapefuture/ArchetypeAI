@@ -246,7 +246,9 @@ test.describe('with motion allowed', () => {
   });
 
   /** The picture on the stage as a few numbers, so that two looks can be told apart. */
-  const portrait = (page) => page.locator('.alive-view').evaluate((canvas) => { const small = document.createElement('canvas'); small.width = 24; small.height = 20; const g = small.getContext('2d'); g.drawImage(canvas, 0, 0, 24, 20); return [...g.getImageData(0, 0, 24, 20).data]; });
+  const portrait = (page) => page.locator('.alive-view').evaluate(async (canvas) => {
+    await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }); // the last drawing, in full wool, comes a frame after it has come to rest
+    const small = document.createElement('canvas'); small.width = 24; small.height = 20; const g = small.getContext('2d'); g.drawImage(canvas, 0, 0, 24, 20); return [...g.getImageData(0, 0, 24, 20).data]; });
   const apart = (a, b) => a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0) / a.length;
 
   test('in the editor the character changes at once into what is chosen, undo brings it back, and it is saved for the card', async ({ page }) => {
@@ -276,8 +278,9 @@ test.describe('with motion allowed', () => {
 
   test('the character stays in view while the last of its things is chosen, on a phone and on a wide screen', async ({ page }) => {
     for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
-      await page.setViewportSize(size);
+      await page.setViewportSize({ width: 390, height: 844 });
       await open(page);
+      await page.setViewportSize(size);
       await studio(page);
       await page.getByRole('tab', { name: 'Things' }).click();
       const last = page.locator('.try').last();

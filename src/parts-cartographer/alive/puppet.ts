@@ -371,7 +371,7 @@ export class Puppet {
     }
     if (this.height > 0 || this.rise !== 0) { // a real jump: thrown up, pulled back at 2400 px/s²
       this.height += this.rise * dt; this.rise -= 2400 * dt;
-      if (this.height <= 0) this.land(-this.rise);
+      if (this.height <= 0 && this.rise < 0) this.land(-this.rise); // on the way down only: a first step can take no time at all
     }
     const y = this.squash.step(dt) * (1 + clamp(Math.abs(this.rise) / 9000, 0, 0.09)); const p = this.pop.step(dt) * this.breath.step(dt);
     const lean = this.lean.step(dt); const turn = this.tilt.step(dt) + lean; const px = this.pullX.step(dt); const py = this.pullY.step(dt);

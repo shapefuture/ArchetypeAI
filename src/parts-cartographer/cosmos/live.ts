@@ -18,6 +18,8 @@ type Bends = 'size' | 'glow' | 'open' | 'roll' | 'turn' | 'nod' | 'blink' | 'orb
 
 export class LiveWorld {
   private being = new Being('close');
+  /** Without a graphics chip: a lighter body, only for the time it moves. */
+  private quick: Being | null = null;
   private small: Being | null = null;
   private ward: World | null = null;
   private springs = new Map<string, Spring>();
@@ -37,7 +39,7 @@ export class LiveWorld {
     this.eachTarget(look, (name, value, k, d) => this.springs.set(name, new Spring(value, k, d)));
     const bends: Record<Bends, [number, number, number]> = { size: [look.size, 160, 13], glow: [look.glow, 110, 12], open: [look.open, 90, 14], roll: [tiltOf(world), 90, 9], turn: [-0.1, 60, 11], nod: [0, 80, 13], blink: [0, 1400, 75], orbit: [0.7, 14, 6], gx: [0, 160, 24], gy: [0, 160, 24], dye: [1, 60, 16], ward: [0, 120, 13] };
     for (const [name, [x, k, d]] of Object.entries(bends)) this.springs.set(name, new Spring(x, k, d));
-    if (isWeak()) this.best = 0.3;
+    if (isWeak()) { this.best = 0.4; this.quick = new Being('map'); }
     this.draw();
   }
   private eachTarget(look: Look, run: (name: string, value: number, k: number, d: number) => void): void {
@@ -89,9 +91,9 @@ export class LiveWorld {
     const x = (name: string) => this.springs.get(name)!.x; const shares = <K extends string>(list: readonly K[], kind: string, whole: boolean) => { const raw = list.map((k) => Math.max(0, x(`${kind}:${k}`))); const sum = whole ? raw.reduce((a, b) => a + b, 0) || 1 : 1; return Object.fromEntries(list.map((k, i) => [k, raw[i] / sum])) as Record<K, number>; };
     const face = Object.fromEntries(FACE_KEYS.map((k) => [k, x(`face:${k}`)])) as Face;
     Object.assign(face, { gx: clamp(face.gx + x('gx'), -1, 1), gy: clamp(face.gy + x('gy'), -1, 1), ch: clamp(face.ch), hug: clamp(face.hug), tear: clamp(face.tear), low: Math.max(0, face.low), mO: Math.max(0, face.mO), mU: Math.max(0, face.mU) });
-    const m = clamp(x('dye')); const size = x('size');
-    this.being.set({ kinds: shares(KINDS, 'kind', true), patterns: shares(PATTERNS, 'pattern', false), badge: this.world.badge, face, wool: blend(this.from[0], this.to[0], m), shade: blend(this.from[1], this.to[1], m), size, glow: clamp(x('glow'), 0, 1.4), open: x('open'), things: shares(THINGS, 'thing', false) }, { turn: x('turn'), nod: x('nod'), roll: x('roll'), blink: x('blink'), orbit: x('orbit') }, quality);
-    const beings = [this.being]; const near = x('ward');
+    const m = clamp(x('dye')); const size = x('size'); const being = (this.moving && this.quick) || this.being;
+    being.set({ kinds: shares(KINDS, 'kind', true), patterns: shares(PATTERNS, 'pattern', false), badge: this.world.badge, face, wool: blend(this.from[0], this.to[0], m), shade: blend(this.from[1], this.to[1], m), size, glow: clamp(x('glow'), 0, 1.4), open: x('open'), things: shares(THINGS, 'thing', false) }, { turn: x('turn'), nod: x('nod'), roll: x('roll'), blink: x('blink'), orbit: x('orbit') }, quality);
+    const beings = [being]; const near = x('ward');
     if (this.small && this.ward && near > 0.02) {
       const o = x('orbit'); const look = lookOf(this.ward, 0.5, this.warm ? 'happy' : 'idle'); look.size *= 0.5 * near;
       this.small.set(look, { turn: 0.25, blink: x('blink') }, quality); this.small.group.position.set(-Math.cos(o) * 1.34, 1.02 * size + 0.1 + Math.sin(o) * 0.14, Math.sin(o) * 0.9); beings.push(this.small);
@@ -106,5 +108,5 @@ export class LiveWorld {
   }
   /** For a canvas that got another size. */
   redraw(): void { this.soon(); }
-  dispose(): void { this.gone = true; cancelAnimationFrame(this.queued); this.being.dispose(); this.small?.dispose(); }
+  dispose(): void { this.gone = true; cancelAnimationFrame(this.queued); this.being.dispose(); this.quick?.dispose(); this.small?.dispose(); }
 }

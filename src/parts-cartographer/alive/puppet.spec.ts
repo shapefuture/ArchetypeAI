@@ -62,6 +62,12 @@ describe('a puppet', () => {
     part('card').click();
     expect(said()).toEqual(['hug', 'warm']);
   });
+  it('jumps also when the first step of the clock takes no time, as in a frame that has already begun', () => {
+    make('critic');
+    part('card').click(); advance(0); run(1);
+    expect(part('root').dataset.landed).toBe('1');
+  });
+
   it('stops at once when it leaves the page', () => {
     make('explorer');
     part('card').click();

@@ -8,6 +8,8 @@ import { Being, clamp, mix, rgb, type Bearing, type Look, LAMPS } from './being'
 import { styleOf } from './coat';
 import { faceOf } from './faces';
 import type { Thing } from './sewing';
+import { hashStr } from '../core/ports';
+import { BODY_FRAGMENT, HAIR_FRAGMENT, HAIR_VERTEX, PILE_FRAGMENT } from './wool';
 import { DYES, EXTRAS, HEADS, KINDS, PATTERNS, type World } from './world';
 
 const only = <T extends string>(list: readonly T[], name: T) => Object.fromEntries(list.map((k) => [k, k === name ? 1 : 0])) as Record<T, number>;
@@ -65,7 +67,7 @@ const halton = (i: number, b: number) => { let f = 1; let r = 0; for (let n = i;
 export function paint(canvas: HTMLCanvasElement, beings: Being[], frame: Frame, turn = 0, show = true, still = false): void {
   const g = canvas.getContext('2d'); const { width: w, height: h } = canvas;
   if (!g || !w || !h) return;
-  const { renderer, scene, camera } = open(); const sheet = renderer.domElement; const d = darkroom(w, h, isWeak() && !still ? 0 : 4);
+  const { renderer, scene, camera } = open(); const sheet = renderer.domElement; const d = darkroom(w, h, 4);
   if (sheet.width < w || sheet.height < h) renderer.setSize(Math.max(sheet.width, w), Math.max(sheet.height, h), false);
   const middle = frame.bottom + frame.height / 2; const away = frame.height / 2 / Math.tan((camera.fov * Math.PI) / 360);
   camera.aspect = w / h; camera.position.set(0, middle + away * 0.085, away); camera.lookAt(0, middle, 0);
@@ -123,12 +125,23 @@ async function take(world: World, glow: number, pose: Pose, close: boolean, agai
     forget(); sitter = null; return again && !never ? take(world, glow, pose, close, false) : drawing(world, pose);
   }
 }
+/* Finished pictures are kept on the device between visits. They hold a look and nothing about the person. */
+/** Changes with the drawing itself, so that old pictures are not shown after it has changed. */
+const edition = `innerverse-pictures-${(hashStr(HAIR_VERTEX + HAIR_FRAGMENT + BODY_FRAGMENT + PILE_FRAGMENT + JSON.stringify(DYES)) >>> 0).toString(36)}-1`;
+let shelf: Promise<Cache | null> | null = null;
+const openShelf = () => shelf ??= (async () => {
+  try { for (const name of await caches.keys()) if (name.startsWith('innerverse-pictures-') && name !== edition) await caches.delete(name); return await caches.open(edition); } catch { return null; }
+})();
+const label = (key: string) => `/pictures/${encodeURIComponent(key)}`;
+async function remembered(key: string): Promise<string | null> { try { return (await (await (await openShelf())?.match(label(key)))?.text()) || null; } catch { return null; } }
+function remember(key: string, src: string): void { if (src.startsWith('data:image/webp')) void openShelf().then((kept) => kept?.put(label(key), new Response(src))).catch(() => { /* it is made again next time */ }); }
+
 /** A still picture of a character. Each is made once, when the page has a moment, and kept. */
 export function pictureOf(world: World, glow: number, { pose = 'idle', close = false }: { pose?: Pose; close?: boolean } = {}): Promise<string> {
   const light = Math.round(clamp(glow) * 20) / 20; // a shade of light nobody could tell apart is one picture
   const key = `${JSON.stringify(world)}|${light}|${pose}|${close}`; let picture = pictures.get(key);
   if (!picture) {
-    picture = line.then(idle).then(() => take(world, light, pose, close)); line = picture;
+    picture = remembered(key).then((kept) => { if (kept) return kept; const made = line.then(idle).then(() => take(world, light, pose, close)); line = made; return made.then((src) => { remember(key, src); return src; }); });
     pictures.set(key, picture); if (pictures.size > 240) pictures.delete(pictures.keys().next().value!);
   }
   return picture;

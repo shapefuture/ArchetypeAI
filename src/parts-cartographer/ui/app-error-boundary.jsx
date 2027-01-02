@@ -57,6 +57,7 @@ export function saveLocalData() {
 export function resetLocalData() {
   if (!window.confirm(COPY[language()].confirm)) return;
   try { localStorage.clear(); } catch { /* storage unavailable */ }
+  try { caches.keys().then((names) => names.filter((name) => name.startsWith('innerverse-pictures-')).forEach((name) => caches.delete(name))).catch(() => {}); } catch { /* no kept pictures here */ } // pictures of the parts (cosmos/studio.ts)
   window.location.reload();
 }
 

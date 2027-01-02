@@ -42,16 +42,13 @@ const SCREENS = {
   'ritual: end': ritualTo(3),
   'journal chart': async (page) => { await page.locator('.dock-fab').click(); await expect(page.locator('.journal-chart')).toBeVisible(); },
 };
-for (const theme of ['light', 'dark']) {
-  test(`every drawn screen fits a phone and passes axe with contrast on (${theme})`, async ({ page }) => {
+for (const theme of ['light', 'dark']) for (const [name, visit] of Object.entries(SCREENS)) {
+  test(`a drawn screen fits a phone and passes axe with contrast on: ${name} (${theme})`, async ({ page }) => {
     await open(page, { theme, journal });
-    for (const [name, visit] of Object.entries(SCREENS)) {
-      await page.goto('/');
-      await visit(page);
-      const { violations } = await new AxeBuilder({ page }).include('.phone').analyze();
-      expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id} ${n.target.join(' ')} ${n.any[0]?.message ?? ''}`)), name).toEqual([]);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${name} does not scroll sideways`).toBe(true);
-    }
+    await visit(page);
+    const { violations } = await new AxeBuilder({ page }).include('.phone').analyze();
+    expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id} ${n.target.join(' ')} ${n.any[0]?.message ?? ''}`))).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'it does not scroll sideways').toBe(true);
   });
 }
 
@@ -348,6 +345,24 @@ test('on the 3D map everybody is there, and a tap opens the one that was touched
   await page.mouse.click(box.x + box.width * 0.8, box.y + box.height * 0.433); // the sun
   await expect(page.locator('.sheet')).toContainText('Self-Energy');
   await expect(page.locator('.sheet .alive')).toBeVisible();
+});
+
+test('the cards\' pictures are made once, and are there at once on the next visit', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext; window.surfaces = 0;
+    HTMLCanvasElement.prototype.getContext = function getContext(type, ...rest) { if (/webgl/.test(type)) window.surfaces += 1; return real.call(this, type, ...rest); };
+  });
+  await open(page);
+  await cabinet(page);
+  const pictures = page.locator('.part-card img');
+  await expect(pictures).toHaveCount(15, { timeout: 60_000 });
+  const before = await pictures.evaluateAll((images) => images.map((image) => image.src));
+  expect(await page.evaluate(() => window.surfaces)).toBeGreaterThan(0);
+  await page.reload();
+  await cabinet(page);
+  await expect(pictures).toHaveCount(15);
+  expect(await pictures.evaluateAll((images) => images.map((image) => image.src))).toEqual(before);
+  expect(await page.evaluate(() => window.surfaces), 'nothing was drawn again').toBe(0);
 });
 
 test('when the phone takes the 3D surface away, the cards still get their characters', async ({ page }) => {

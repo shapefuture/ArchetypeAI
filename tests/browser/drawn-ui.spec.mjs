@@ -347,15 +347,22 @@ test('on the 3D map everybody is there, and a tap opens the one that was touched
   await expect(page.locator('.sheet .alive')).toBeVisible();
 });
 
-test('with a graphics chip a part has its full fur, and every shader of it compiles', async ({ page }) => {
+test('with a graphics chip every shader of the full fur compiles, and the pictures are made from it', async ({ page }) => {
   const broken = [];
   page.on('console', (message) => { if (/WebGLProgram|shader/i.test(message.text())) broken.push(message.text()); });
-  await page.addInitScript(() => { const real = WebGL2RenderingContext.prototype.getParameter; WebGL2RenderingContext.prototype.getParameter = function getParameter(name) { return name === 37446 ? 'A graphics chip' : real.call(this, name); }; });
+  await page.addInitScript(() => {
+    const gl = WebGL2RenderingContext.prototype; const { getParameter, linkProgram } = gl; window.linked = 0; window.hairs = 0;
+    gl.getParameter = function (name) { return name === 37446 ? 'A graphics chip' : getParameter.call(this, name); };
+    gl.linkProgram = function (program) { window.linked += 1; return linkProgram.call(this, program); };
+    // There is no chip here, and software would take minutes over the hairs. They are counted, not coloured in.
+    gl.drawElementsInstanced = function (mode, count, type, offset, instances) { window.hairs = Math.max(window.hairs, instances); };
+    gl.drawElements = () => {}; gl.drawArrays = () => {};
+  });
   await open(page);
   await cabinet(page);
-  const first = page.locator('.part-card img').first(); // without a real chip a picture takes this browser long, so one is enough
-  await expect(first).toBeVisible({ timeout: 100_000 });
-  await expect(first).toHaveAttribute('src', /^data:image\/webp/);
+  await expect(page.locator('.part-card img')).toHaveCount(15, { timeout: 60_000 });
+  expect(await page.evaluate(() => window.hairs), 'separate hairs, by the thousand').toBeGreaterThan(5000);
+  expect(await page.evaluate(() => window.linked)).toBeGreaterThanOrEqual(6); // body, hair, things, what grows on them, exposing, printing
   expect(broken).toEqual([]);
 });
 

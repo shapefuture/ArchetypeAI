@@ -38,7 +38,7 @@ export function useOtherTabDraft(key, parse, isSame) {
 export function DraftConflictNotice({ ui, conflict, onUseTheirs, onKeepMine }) {
   if (!conflict) return null;
   return (
-    <div className="card flat mt12" role="alert" style={{ borderColor: 'var(--accent)' }}>
+    <div className="card flat mt12" role="alert" style={{ borderColor: 'var(--outline)' }}>
       <b>{ui.conflictTitle}</b>
       <p className="sub mt8">{conflict.kind === 'changed' ? ui.conflictBody : ui.conflictGoneBody}</p>
       {conflict.kind === 'changed' && <button className="btn block mt8" onClick={onUseTheirs}>{ui.conflictUseTheirs}</button>}

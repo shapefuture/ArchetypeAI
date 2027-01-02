@@ -10,8 +10,13 @@ import { store, KEYS } from '../core/local-store';
 import { exportBackup } from '../core/backup';
 import { auth } from '../core/auth.service.ts';
 import { downloadText } from '../core/file-download';
-import { isExamplePart, isSampleProfile, primaryRoutes, secondaryRoutes } from '../core/assessment-routes.ts';
+import { ROUTE_KEYS, isExamplePart, isSampleProfile, primaryRoutes, reportScreen, secondaryRoutes } from '../core/assessment-routes.ts';
 import { requestFocus } from '../core/focus-request.ts';
+import { energyKnown } from '../core/universe-controls.ts';
+import { HeroScene, OrbitArt, RitualArt, Sun } from '../ui/ink-art.jsx';
+import { Finds } from '../ui/finds.jsx';
+import { found } from '../alive/finds.ts';
+import { ritualStep } from '../alive/moments.ts';
 
 /* ═══════════ loading (shown only while local content is not yet ready; no timed wait) ═══════════ */
 export function Loading() {
@@ -33,7 +38,7 @@ export function Loading() {
     <div className="screen" style={{ alignItems: 'center', justifyContent: 'center', display: 'flex' }}>
       <div style={{ width: 250, textAlign: 'center' }}>
         <div style={{ width: 130, margin: '0 auto' }} className="animate-float">
-          <Character traits={(SEED_PARTS.find((x) => x.id === 'seed-self') ?? SEED_PARTS[0]).traits} lite showShadow={false} />
+          <Character part={SEED_PARTS.find((x) => x.id === 'seed-self') ?? SEED_PARTS[0]} lite showShadow={false} />
         </div>
         <div className="brand-mark mt12">PARTS<span className="dot-y">.</span></div>
         <div className="faint" style={{ fontFamily: 'var(--font-round)', fontSize: 12.5, letterSpacing: '.2em', textTransform: 'uppercase', marginTop: 4 }}>
@@ -59,9 +64,9 @@ export function Onboarding() {
   const { t, go, setDockTab } = useApp();
   const [i, setI] = useState(0);
   const slides = [
-    { t: t('ob1t'), b: t('ob1b'), traits: SEED_PARTS[0].traits, bg: '#3B9BFF' },
-    { t: t('ob2t'), b: t('ob2b'), traits: SEED_PARTS[8].traits, bg: '#FF2D8A' },
-    { t: t('ob3t'), b: t('ob3b'), traits: SEED_PARTS[12].traits, bg: '#3EE0B0' },
+    { t: t('ob1t'), b: t('ob1b'), part: SEED_PARTS[0], family: 'manager' },
+    { t: t('ob2t'), b: t('ob2b'), part: SEED_PARTS[8], family: 'exile' },
+    { t: t('ob3t'), b: t('ob3b'), part: SEED_PARTS[12], family: 'resource' },
   ];
   const s = slides[i];
   // Every exit, including Skip, lands on the Base tab where all three routes are offered side by side.
@@ -72,7 +77,7 @@ export function Onboarding() {
   };
   return (
     <div className="screen">
-      <div className="scroll no-dock" style={{ display: 'flex', flexDirection: 'column' }}>
+      <div className="scroll no-dock onboarding" style={{ display: 'flex', flexDirection: 'column' }}>
         <div className="row" style={{ paddingTop: 4 }}>
           <div className="grow"><Steps total={3} at={i} /></div>
           <button className="ghost" style={{ fontWeight: 900, color: 'var(--text-faint)', fontSize: 14 }} onClick={finish}>{t('skip')}</button>
@@ -80,15 +85,12 @@ export function Onboarding() {
 
         <div style={{
           margin: '26px 0 8px', borderRadius: 34, height: 300, position: 'relative', overflow: 'hidden',
-          background: `radial-gradient(120% 130% at 50% 0%, ${s.bg}55, var(--surface) 70%)`,
-          border: '1.5px solid var(--line)',
+          background: `var(--t-${s.family})`,
+          border: '1.5px solid var(--outline)',
           display: 'grid', placeItems: 'center',
         }}>
-          <div className="blob" style={{ width: 220, height: 220, background: s.bg, top: -60, right: -50 }} />
-          <div style={{ width: 165, position: 'relative' }} className="animate-idle" key={i}>
-            <Character traits={s.traits} lite />
-          </div>
-          <div style={{ position: 'absolute', bottom: 14, left: 18, fontFamily: 'var(--font-display)', fontSize: 13, color: '#16161c', background: '#FFD000', padding: '6px 12px', borderRadius: 999, boxShadow: '0 4px 0 #8a6d00' }}>
+          <div className="slide-guest" key={i}><div className="animate-idle"><Character part={s.part} lite showShadow={false} /></div></div>
+          <div style={{ position: 'absolute', bottom: 14, left: 18, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13, color: '#1A1A1A', background: 'var(--yolk)', padding: '6px 13px', borderRadius: 999, border: '1.5px solid var(--outline)' }}>
             {t(['obK1', 'obK2', 'obK3'][i])}
           </div>
         </div>
@@ -118,14 +120,14 @@ export function Intro() {
   );
 }
 
-function PageHead({ kicker, title, right }) {
+function PageHead({ kicker, title, right, left }) {
   return (
-    <div className="row" style={{ paddingTop: 8, marginBottom: 6 }}>
+    <div className="row" style={{ paddingTop: 8, marginBottom: 14 }}>
+      {left}
       <div className="grow">
-        <div className="kicker">{kicker}</div>
-        <h1 className="h1" style={{ fontSize: 27 }}>{title}</h1>
+        <div className="row" style={{ gap: 8 }}><div className="kicker grow">{kicker}</div>{right}</div>
+        <h1 className="h1" style={{ fontSize: 25, marginTop: 3 }}>{title}</h1>
       </div>
-      {right}
     </div>
   );
 }
@@ -137,7 +139,7 @@ function BaseTab() {
   const sample = isSampleProfile(profile);
   // Assessment entries live in RouteChooser and support in SupportSection; this grid is everyday tools.
   const actions = [
-    { k: 'report', ico: '📖', label: t('report'), on: () => go(profile ? 'assessment-results' : 'assessment-gate') },
+    { k: 'report', ico: '📖', label: t('report'), on: () => go(reportScreen(Boolean(profile), Boolean(store.load(ROUTE_KEYS.parts2.result, null)))) },
     { k: 'checkin', ico: '🫀', label: t('checkin'), on: () => setOverlay('checkin') },
     { k: 'practice', ico: '🎯', label: t('practice'), on: () => setOverlay('practice') },
     { k: 'synastry', ico: '💞', label: t('synastry'), on: () => setOverlay('synastry') },
@@ -172,14 +174,14 @@ function BaseTab() {
       <PageHead
         kicker={new Date().toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
         title={<>{t('homeA')} <em>{t('homeB')}</em></>}
-        right={<div className="chip">{premium ? '💎 Plus' : t('free')}</div>}
+        left={<Sun size={54} />}
+        right={<div className="chip" style={{ fontSize: 12, padding: '4px 10px' }}>{premium ? '💎 Plus' : t('free')}</div>}
       />
 
       {/* hero: a saved result only. A sample is labelled as a sample, never as the user's constellation. */}
       {profile && (
-        <div className="card grad-dark" style={{ overflow: 'hidden', position: 'relative', background: 'linear-gradient(135deg, #1d1a2e, #322d4d)', padding: 20 }}>
-          <div className="blob" style={{ width: 180, height: 180, background: '#8B6CFF', top: -70, left: -40 }} />
-          <div className="row" style={{ position: 'relative' }}>
+        <div className="card grad-dark hero" style={{ padding: 20 }}>
+          <div className="row">
             <div className="grow">
               <div className="kicker" style={{ color: 'var(--accent-text)' }}>{sample ? t('sampleBadge') : t('resultsTitle')}</div>
               <div className="h2" style={{ marginTop: 6, fontSize: 20 }}>
@@ -190,18 +192,44 @@ function BaseTab() {
               </button>
             </div>
             <div style={{ width: 92, flex: '0 0 92px' }} className="animate-idle">
-              <Character traits={SEED_PARTS[12].traits} lite showShadow={false} />
+              <Character part={SEED_PARTS[12]} lite showShadow={false} />
             </div>
           </div>
         </div>
       )}
 
-      <RouteChooser />
-      <SupportSection />
+      {/* before a first result: who lives here, and the way to them */}
+      {!profile && (
+        <section className="card grad-dark hero" aria-labelledby="hero-title">
+          <div className="hero-copy">
+            <div className="kicker">{t('heroK')}</div>
+            <h2 className="h2" id="hero-title">{t('heroT')}</h2>
+            <p className="sub">{t('heroB')}</p>
+            <button className="btn primary mt12" onClick={() => go('cabinet')}>{t('heroGo')} →</button>
+          </div>
+          <HeroScene />
+        </section>
+      )}
 
-      {/* quick actions */}
-      <div className="section-title">{t('base')}</div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+      <div className="home-cols">
+      <RouteChooser />
+      <div>
+      <section className="card frame ritual-teaser mt24" aria-labelledby="ritual-title">
+        <h2 className="h2" id="ritual-title">{t('ritualT')}</h2>
+        <p className="sub mt4">{t('ritualSub')}</p>
+        <ol>
+          {['ritual1T', 'ritual2T', 'ritual3T'].map((key, i) => <li key={key} onClick={(event) => { if (ritualStep(event.currentTarget, i + 1)) found('ritual'); }}><RitualArt step={i} size={48} /><span>{t(key)}</span></li>)}
+        </ol>
+        <button className="btn primary block" onClick={() => setOverlay('ritual')}>{t('ritualGo')}</button>
+      </section>
+      <SupportSection />
+      <Finds />
+      </div>
+      </div>
+
+      {/* quick actions; on a wide window the side menu has them */}
+      <div className="section-title phone-only">{t('base')}</div>
+      <div className="phone-only quick-grid">
         {actions.map((a) => (
           <button key={a.k} className="opt" style={{ padding: 13 }} onClick={a.on}>
             <span className="opt-k" style={{ background: 'var(--surface2)', fontSize: 18 }}>{a.ico}</span>
@@ -213,7 +241,7 @@ function BaseTab() {
       {/* parts peek */}
       <div className="section-title">
         <span>{t('cabinet')}</span>
-        <button style={{ color: 'var(--accent-text)', fontSize: 13, fontWeight: 900 }} onClick={() => go('cabinet')}>→</button>
+        <button className="see-all" onClick={() => go('cabinet')}>{t('seeAll')} →</button>
       </div>
       <div style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 6 }}>
         {recent.map((p) => {
@@ -223,14 +251,14 @@ function BaseTab() {
             <button key={p.id} className="card flat press" style={{ flex: '0 0 108px', padding: 10, textAlign: 'center' }}
               onClick={() => setSheet({ type: 'part', id: p.id })}>
               <div style={{ height: 64, display: 'grid', placeItems: 'center' }}>
-                <div style={{ width: 58 }}><Character traits={p.traits} lite showShadow={false} /></div>
+                <div style={{ width: 58 }}><Character part={p} lite showShadow={false} /></div>
               </div>
               <div style={{ fontFamily: 'var(--font-round)', fontWeight: 600, fontSize: 13, marginTop: 4 }}>{p.name}</div>
               {example
                 ? <span className="chip" style={{ fontSize: 10.5, marginTop: 6 }}>{t('examplePart')}</span>
-                : <div style={{ height: 5, borderRadius: 3, background: 'var(--surface2)', marginTop: 7, overflow: 'hidden' }}>
+                : energyKnown(p) ? <div style={{ height: 5, borderRadius: 3, background: 'var(--surface2)', marginTop: 7, overflow: 'hidden' }}>
                   <i style={{ display: 'block', height: '100%', width: `${p.energy}%`, background: familyColor(p.family) }} />
-                </div>}
+                </div> : null}
             </button>
           );
         })}
@@ -238,7 +266,7 @@ function BaseTab() {
 
       {/* system menu */}
       <div className="section-title">{t('settings')}</div>
-      <div className="card flat" style={{ padding: '4px 16px' }}>
+      <div className="card flat menu-grid" style={{ paddingBlock: 4 }}>
         {menu.map((m, i) => (
           <button key={i} className="menu-item" style={i === menu.length - 1 ? { borderBottom: 'none' } : undefined} onClick={m.on}>
             <span className="mi-ico">{m.ico}</span>
@@ -275,9 +303,9 @@ function RouteChooser() {
         onClick={() => openRoute(route, { go, setOverlay })}>
         <span className="opt-k" aria-hidden="true">{ROUTE_ICON[route.id]}</span>
         <span className="grow" style={{ display: 'grid', gap: 3 }}>
-          <span style={{ fontWeight: 900, fontSize: 15 }}>{t(copy.title)}</span>
-          <span className="mi-sub">{t(copy.purpose)}</span>
-          <span className="faint" style={{ fontSize: 12, fontWeight: 800 }}>{t(copy.effort)} · {t(copy.tag)}</span>
+          <span className="opt-title">{t(copy.title)}</span>
+          <span className="opt-sub">{t(copy.purpose)}</span>
+          <span className="faint" style={{ fontSize: 12.5, fontWeight: 600 }}>{t(copy.effort)} · {t(copy.tag)}</span>
           {!route.available && route.unavailableNote && <span className="faint" style={{ fontSize: 12, fontWeight: 800 }}>{t(route.unavailableNote)}</span>}
         </span>
       </button>
@@ -306,13 +334,13 @@ function SupportSection() {
         <button className="opt" onClick={() => setOverlay('booking')}>
           <span className="opt-k" aria-hidden="true">📅</span>
           <span className="grow">
-            <span style={{ fontWeight: 900, fontSize: 15, display: 'block' }}>{t('bookSession')}</span>
-            <span className="mi-sub" style={{ display: 'block' }}>{t('bookSub')}</span>
+            <span className="opt-title" style={{ display: 'block' }}>{t('bookSession')}</span>
+            <span className="opt-sub" style={{ display: 'block' }}>{t('bookSub')}</span>
           </span>
         </button>
         <button className="opt" onClick={() => setOverlay(premium ? 'coach' : 'paywall')}>
           <span className="opt-k" aria-hidden="true">✨</span>
-          <span className="grow" style={{ fontWeight: 900, fontSize: 15 }}>
+          <span className="grow opt-title">
             {t('coach')}{!premium && <span className="lock" style={{ marginLeft: 6 }}>🔒</span>}
           </span>
         </button>
@@ -328,14 +356,12 @@ function SkyTab() {
   return (
     <div className="scroll">
       <PageHead kicker={t('skyKick')} title={<>{t('nightA')} <em>{t('nightB')}</em></>} />
-      <div className="card" style={{ position: 'relative', overflow: 'hidden', textAlign: 'center', padding: 26 }}>
-        <div className="blob" style={{ width: 240, height: 240, background: '#3B9BFF', top: -90, right: -70 }} />
-        <div className="blob" style={{ width: 200, height: 200, background: '#FF2D8A', bottom: -80, left: -60 }} />
-        <div style={{ position: 'relative' }}>
-          <div style={{ fontSize: 54 }} className="animate-drift">🌌</div>
+      <div className="card grad-dark hero hero-orbit center" style={{ padding: 22 }}>
+        <OrbitArt parts={parts} />
+        <div>
           <div className="h2 mt8">{t('innerTitle')}</div>
           <p className="sub mt8">{t('search')} · {t('filters')} · {t('archetype')} · {t('compare')}</p>
-          <button className="btn primary block mt16" style={{ minHeight: 54 }} onMouseEnter={() => {}} onClick={openSky}>
+          <button className="btn primary block mt16" style={{ minHeight: 54 }} onClick={openSky}>
             {t('mapGateT')} →
           </button>
           <button className="btn ghost block mt12" onClick={() => go('universe')}>
@@ -344,8 +370,8 @@ function SkyTab() {
           {!profile && <p className="faint mt12" style={{ fontSize: 12.5, fontWeight: 800 }}>{t('mapGateB')}</p>}
         </div>
       </div>
-      <div className="section-title">{FAMILY_LABELS.manager[lang]} · {FAMILY_LABELS.exile[lang]} · …</div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+      <div className="section-title">{t('families')}</div>
+      <div className="family-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         {['manager', 'firefighter', 'exile', 'resource'].map((f) => (
           <div key={f} className="card flat row" style={{ padding: 14 }}>
             <Crest family={f} />
@@ -369,12 +395,12 @@ function YouTab() {
   const { t, lang, setLang, theme, setTheme, sensory, sensoryStored, applySensoryPreset, updateSensory, premium, setOverlay, user, go, toast, telemetry } = useApp();
   const [showData, setShowData] = useState(false);
   return (
-    <div className="scroll">
+    <div className="scroll narrow">
       <PageHead kicker={t('you')} title={<>{t('setA')} <em>{t('setB')}</em></>} />
 
       <div className="card row">
         <div style={{ width: 64, flex: '0 0 64px' }} className="animate-idle">
-          <Character traits={SEED_PARTS[12].traits} lite showShadow={false} />
+          <Character part={SEED_PARTS[12]} lite showShadow={false} />
         </div>
         <div className="grow">
           <div style={{ fontWeight: 900, fontSize: 17 }}>{user?.email ?? t('anon')}</div>
@@ -385,7 +411,7 @@ function YouTab() {
 
       <div className="section-title">{t('subscribe')}</div>
       <button className="plan press" style={{ width: '100%' }} onClick={() => setOverlay('paywall')}>
-        {premium && <span className="p-tag" style={{ background: '#3EE0B0', color: '#08321f', boxShadow: '0 3px 0 #1d9d78' }}>{t('activeTag')}</span>}
+        {premium && <span className="p-tag" style={{ background: '#3EE0B0', color: '#08321f' }}>{t('activeTag')}</span>}
         <span style={{ fontSize: 26 }}>{premium ? '💎' : '🔒'}</span>
         <span className="grow">
           <b style={{ fontFamily: 'var(--font-round)', fontSize: 16 }}>{premium ? t('premiumOn') : t('pwT')}</b>
@@ -398,7 +424,7 @@ function YouTab() {
       <div className="card">
         <div className="row mb12">
           <span className="grow" style={{ fontWeight: 900 }}>{t('language')}</span>
-          <div style={{ width: 190 }}>
+          <div style={{ width: 212 }}>
             <div className="seg">
               <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>EN</button>
               <button className={lang === 'ru' ? 'on' : ''} onClick={() => setLang('ru')}>RU</button>
@@ -407,7 +433,7 @@ function YouTab() {
         </div>
         <div className="row">
           <span className="grow" style={{ fontWeight: 900 }}>{t('theme')}</span>
-          <div style={{ width: 190 }}>
+          <div style={{ width: 212 }}>
             <div className="seg">
               <button className={theme === 'dark' ? 'on' : ''} onClick={() => setTheme('dark')}>🌙 {t('dark')}</button>
               <button className={theme === 'light' ? 'on' : ''} onClick={() => setTheme('light')}>☀️ {t('light')}</button>
@@ -426,6 +452,8 @@ function YouTab() {
         </p>
       )}
       <div className="card sensory-card">
+        {/* Why nothing moves, when the device itself asked for that. */}
+        {window.matchMedia?.('(prefers-reduced-motion: reduce)').matches && <p className="sub mb8" role="note"><b>{t('deviceStill')}</b></p>}
         <div className="sensory-label mb8">{t('sensoryPresets')}</div>
         <div role="group" aria-label={t('sensoryPresets')} className="seg sensory-segment">
           {['still', 'gentle', 'lively'].map((preset) => (

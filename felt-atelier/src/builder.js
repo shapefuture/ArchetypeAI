@@ -417,7 +417,8 @@ function buildParts(dna) {
     feltPiece(surface, bag, placed('disc', ecx, by, 0.035), bowHex, col, { thick: 0.009 });
   }
   // mouth
-  const my = ecy - (E.style === 'dot' || E.style === 'arc' || E.style === 'line' || E.style === 'lash' ? 0.075 : re + 0.055) * (tm.small ? 0.85 : 1);
+  const mouthY = (eyes) => ecy - (eyes === 'dot' || eyes === 'arc' || eyes === 'line' || eyes === 'lash' ? 0.075 : re + 0.055) * (tm.small ? 0.85 : 1);
+  const my = mouthY(E.style);
   const mw = 0.055;
   switch (dna.mouth.style) {
     case 'smile': backStitch(surface, bag, arcPath(ecx, my, mw, 0.022), black); break;
@@ -433,8 +434,11 @@ function buildParts(dna) {
   if (P.t !== 'none') {
     let sc = 1.55 * P.scale * (tm.small ? 0.85 : 1); const rot = (P.rot * Math.PI) / 180;
     const [zx, zy] = xf(...tm.zones[P.zone % tm.zones.length]);
-    const eyeR = ['button', 'side', 'halflid', 'wink'].includes(E.style) ? re + 0.03 : E.style === 'dot' ? 0.06 : ew + 0.02;
-    const face = eyePos.map(([x, y]) => [x, y, eyeR]).concat(dna.mouth.style !== 'none' ? [[ecx, my, 0.05]] : []);
+    // The patch keeps clear of the face. Another expression of the same character names its resting face here, so that
+    // the patch stays where it was sewn.
+    const rest = P.rest ?? { eyes: E.style, mouth: dna.mouth.style };
+    const eyeR = ['button', 'side', 'halflid', 'wink'].includes(rest.eyes) ? re + 0.03 : rest.eyes === 'dot' ? 0.06 : ew + 0.02;
+    const face = eyePos.map(([x, y]) => [x, y, eyeR]).concat(rest.mouth !== 'none' ? [[ecx, mouthY(rest.eyes), 0.05]] : []);
     let best = null;
     for (const shrink of [1, 0.85, 0.72, 0.6]) {
       const pr = (P.t === 'comet' ? 0.15 : P.t === 'planet' ? 0.12 : 0.105) * sc * shrink; let bs = 1e9;

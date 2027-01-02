@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { sfx } from '../alive/sound.ts';
 import { useApp } from '../app.jsx';
 import { Character } from '../pal/Character.tsx';
 import { Crest, familyColor, Radar, Bars, Confetti, Seg, Steps } from '../ui/ui.jsx';
@@ -152,7 +153,7 @@ export function Assessment() {
               <p className="sub mt8">{t('pauseSub')}</p>
             </div>
             <button className="btn primary block mt24" onClick={() => setPaused(false)}>▶ {t('resume')}</button>
-            <button className="btn block mt12" onClick={() => { saveDraft(); toast('✓ ' + t('save')); go('intro'); }}>
+            <button className="btn block mt12" onClick={() => { saveDraft(); toast('✓ ' + t('saveDone')); go('intro'); }}>
               💾 {t('pauseExit')}
             </button>
             <button className="btn ghost block mt12" onClick={() => { setPaused(false); saveDraft(); setStep(0); setIdx(0); setAgree(false); setAnswers({}); setStmts([4, 4, 4]); }}>
@@ -174,7 +175,7 @@ export function Assessment() {
             <div className="grow kicker">{t('ethicsTitle')}</div>
             <Steps total={3} at={0} />
           </div>
-          <div className="card mt16" style={{ borderColor: 'var(--yolk)' }}>
+          <div className="card mt16" style={{ borderColor: 'var(--edge)' }}>
             <div className="kicker" style={{ color: 'var(--accent-text)' }}>{t('consent')}</div>
             <p className="sub mt8" style={{ color: 'var(--text)', fontSize: 14.5, lineHeight: 1.55 }}>
               {CONSENT_TEXT[lang]}
@@ -209,7 +210,7 @@ export function Assessment() {
 
           <div className="center mt16" style={{ padding: 6 }}>
             <div style={{ width: 92, margin: '0 auto' }} className="animate-idle">
-              <Character traits={current.traits} />
+              <Character part={current} />
             </div>
             <div className="h2" style={{ fontSize: 21, marginTop: 8 }}>{current.name}</div>
             <span className="chip mt8" style={{ background: familyColor(current.family), color: '#16161c', borderColor: 'transparent' }}>
@@ -224,7 +225,7 @@ export function Assessment() {
               {[1, 2, 3, 4, 5].map((n) => {
                 const on = a.intensity === n;
                 return (
-                  <button key={n} className="likenum" style={on ? { background: 'var(--yolk)', color: '#16161c', borderColor: '#e6bc00' } : undefined}
+                  <button key={n} className="likenum" style={on ? { background: 'var(--yolk)', color: '#1A1A1A', borderColor: 'var(--outline)' } : undefined}
                     onClick={() => { setAns(current.id, { intensity: n, felt: n <= 2 ? 'low' : n <= 3 ? 'mid' : 'high' }); try { sfxTick(); } catch { /* */ } }}>
                     {n}
                   </button>
@@ -269,7 +270,7 @@ export function Assessment() {
                 {[1, 2, 3, 4, 5, 6, 7].map((n) => {
                   const on = stmts[i] === n;
                   return (
-                    <button key={n} className="likenum" style={on ? { background: 'var(--accent)', color: '#16161c', borderColor: '#e6bc00' } : undefined}
+                    <button key={n} className="likenum" style={on ? { background: 'var(--accent)', color: '#1A1A1A', borderColor: 'var(--outline)' } : undefined}
                       onClick={() => { const nx = [...stmts]; nx[i] = n; setStmts(nx); }}>
                       {n}
                     </button>
@@ -302,7 +303,7 @@ export function Assessment() {
   );
 }
 
-function sfxTick() { import('../pal/sfx.ts').then((m) => m.sfx.tick()).catch(() => {}); }
+const sfxTick = () => sfx.tick();
 
 /* ═══════════ Gate (weekly limit) ═══════════ */
 export function Gate() {
@@ -351,11 +352,11 @@ export function Descent() {
   const prof = profile ?? window.__lastProfile ?? null;
   const ranked = prof?.parts ?? parts;
   const current = ranked[0];
-  const curTraits = parts.find((p) => p.id === current?.id)?.traits ?? parts[0]?.traits;
+  const shown = parts.find((p) => p.id === current?.id) ?? parts[0];
 
   const cycle = () => {
     setLayer((l) => (l + 1) % 4);
-    import('../pal/sfx.ts').then((m) => m.sfx.tick()).catch(() => {});
+    sfx.tick();
   };
 
   const save = () => {
@@ -395,7 +396,7 @@ export function Descent() {
 
         <div className="card mt16 center" style={{ padding: 16 }}>
           <div style={{ width: 86, margin: '0 auto' }} className="animate-idle">
-            {curTraits && <Character traits={curTraits} />}
+            {shown && <Character part={shown} />}
           </div>
           <div className="h2" style={{ fontSize: 20, marginTop: 8 }}>{current?.name}</div>
           <div className="kicker" style={{ color: familyColor(current?.family ?? 'manager') }}>
@@ -403,7 +404,7 @@ export function Descent() {
           </div>
         </div>
 
-        <button className="card block mt16 tap" onClick={cycle} style={{ textAlign: 'left', borderColor: 'var(--accent)', animation: 'screen-in .3s' }}>
+        <button className="card block mt16 tap" onClick={cycle} style={{ textAlign: 'left', borderColor: 'var(--outline)', animation: 'screen-in .3s' }}>
           <div className="row">
             <div className="kicker grow">{['🚪 ' + t('layer1'), '🛑 ' + t('layer2'), '💛 ' + t('layer3'), '🌀 ' + t('layer4')][layer]}</div>
             <span className="faint" style={{ fontSize: 11, fontWeight: 900 }}>{layer + 1}/4 ⇄</span>
@@ -487,7 +488,7 @@ export function QuickResults() {
   const isSample = isSampleProfile(prof);
   let hist = [];
   try { hist = (store.history(KEYS.history) ?? []).filter(Boolean); } catch { hist = []; }
-  const traitsOf = (id) => parts.find((p) => p.id === id)?.traits;
+  const partOf = (id) => parts.find((p) => p.id === id);
   const domFam = ['manager', 'firefighter', 'exile'].map((f) => {
     const rows = prof.parts.filter((p) => p.family === f);
     return [f, rows.length ? rows.reduce((s, p) => s + p.energy, 0) / rows.length : 0];
@@ -532,7 +533,7 @@ export function QuickResults() {
         </div>
 
         {isSample && (
-          <div className="card flat mt16" role="status" style={{ borderColor: 'var(--accent)' }}>
+          <div className="card flat mt16" role="status" style={{ borderColor: 'var(--outline)' }}>
             <div className="kicker" style={{ color: 'var(--accent-text)' }}>{t('sampleBadge')}</div>
             <p className="sub mt6">{t('sampleNote')}</p>
           </div>
@@ -547,7 +548,7 @@ export function QuickResults() {
             <div className="faint mt4" style={{ fontSize: 12 }}>T {Math.round(prof.strongestResource.scoreT)} · {Math.round(prof.strongestResource.energy * 100)}%</div>
           </div>
         )}
-        <div className="card mt16" style={{ borderColor: 'var(--yolk)' }}>
+        <div className="card mt16" style={{ borderColor: 'var(--edge)' }}>
           <div className="kicker" style={{ color: 'var(--accent-text)' }}>{isSample ? t('sampleIllustrativeLabel') : t('constellation')}</div>
           <div className="h2" style={{ fontSize: 22, marginTop: 6 }}>{lang === 'ru' && prof.headlineRu ? prof.headlineRu : prof.headlineConstellation}</div>
           {!isSample && <p className="sub mt8" style={{ color: 'var(--text)' }}>{essay}</p>}
@@ -558,7 +559,7 @@ export function QuickResults() {
           </div>
         </div>
         {!!prof.validityFlags?.length && (
-          <div className="card flat mt12" style={{ borderColor: 'var(--accent)' }} role="status">
+          <div className="card flat mt12" style={{ borderColor: 'var(--outline)' }} role="status">
             <div className="kicker">{t('validityFlags')}</div>
             {prof.validityFlags.map((flag) => (
               <p className="sub mt6" key={flag}>• {t(flag === 'attention' ? 'validityAttentionFlag' : 'validityInfrequencyFlag')}</p>
@@ -591,8 +592,8 @@ export function QuickResults() {
               <div key={p.id} className="part-card" onClick={() => setSheet({ type: 'part', id: p.id })}>
                 <span className="pc-fam" style={{ background: familyColor(p.family) }}>{FAMILY_LABELS[p.family].icon}</span>
                 <div className="pc-art">
-                  {traitsOf(p.id)
-                    ? <Character traits={traitsOf(p.id)} lite showShadow={false} />
+                  {partOf(p.id)
+                    ? <Character part={partOf(p.id)} lite showShadow={false} />
                     : <span style={{ fontSize: 30, lineHeight: '70px' }}>{FAMILY_LABELS[p.family].icon}</span>}
                 </div>
                 <div className="pc-name">{lang === 'ru' ? p.nameRu ?? p.name : p.nameEn ?? p.name}</div>
@@ -753,7 +754,7 @@ export function QuickResults() {
           ))}
         </div>
 
-        <div className="card flat mt16" style={{ borderColor: 'var(--accent)' }}>
+        <div className="card flat mt16" style={{ borderColor: 'var(--outline)' }}>
           <div className="kicker" style={{ color: 'var(--accent-text)' }}>{t('myClients')}</div>
           <div className="row mt12" style={{ gap: 10 }}>
             <button className="btn grow" onClick={() => setOverlay('therapist')}>⊞ {t('viewMatrix')}</button>

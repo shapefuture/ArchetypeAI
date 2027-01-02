@@ -111,7 +111,7 @@ bd close <id>         # Complete work
 
 ## Innerverse roadmap context
 
-The core implementation specification is [docs/80-20-plan.md](docs/80-20-plan.md); the preserved archive is [docs/oldplan.md](docs/oldplan.md). [docs/beads-roadmap.md](docs/beads-roadmap.md) maps the dependency-aware core roadmap rooted at `ArchetypeAI-28h`. The elevation, AAA and social/creative roots in the full mission above are equally in scope. Use the continuity guard to account for all roots, then inspect actual ready implementation work; do not mark a feature complete because its plan was written. Preserve the authored loading screen, merged Felt identity, independently controllable sensory richness, the plush inner-cosmos grammar, the four core paths, and the therapist's complete 3+1-axis analytical workspace with explicit 64/147 coordinate provenance. Apply the plan's unprompted intuitiveness and real-service acceptance criteria.
+The core implementation specification is [docs/80-20-plan.md](docs/80-20-plan.md); the preserved archive is [docs/oldplan.md](docs/oldplan.md). [docs/beads-roadmap.md](docs/beads-roadmap.md) maps the dependency-aware core roadmap rooted at `ArchetypeAI-28h`. The elevation, AAA and social/creative roots in the full mission above are equally in scope. Use the continuity guard to account for all roots, then inspect actual ready implementation work; do not mark a feature complete because its plan was written. Preserve the authored loading screen, the inner-cosmos characters (see "Characters" below; they replaced the earlier felt figures), independently controllable sensory richness, the plush inner-cosmos grammar, the four core paths, and the therapist's complete 3+1-axis analytical workspace with explicit 64/147 coordinate provenance. Apply the plan's unprompted intuitiveness and real-service acceptance criteria.
 
 ## Client app: React only (owner decision, 2026-10-23)
 
@@ -121,6 +121,22 @@ The core implementation specification is [docs/80-20-plan.md](docs/80-20-plan.md
 - **Russian copy** follows the consolidated `src/shared/i18n/strings.ts`. Address the user as «вы», never «ты», and use its terms: «Self-энергия», «сравнение» (synastry), «ИИ-коуч», «потребность», «нагрузка», «копия» (backup), «практика». Reuse an existing string before writing a new one.
 
 <!-- full-plan-delivery:begin -->
+## Motion and touch: one engine (owner decision, 2027-01-01)
+
+Everything that answers a touch lives in `src/parts-cartographer/alive/`, built to the owner's "alive world" rules: whatever can be touched answers, every answer ends and rests, and chance finds are kept. One clock (`clock.ts`), one set of marks (`marks.ts`), one style pack (`pack.ts`). Do not add a second effects library, comic effects or endless loops. Still and the device's reduced motion keep words and states but move nothing; Gentle has no marks and no life of its own; sound is off until asked for.
+
+## Characters: one inner cosmos (owner decision, 2027-01-01)
+
+Every part is a small plush world: a planet, moon, crescent, star, sun, comet, nebula or asteroid, with a face, a temper and things it wears. They are never human-shaped (no hands, no legs), never alien (no eyes in a dark hole), and cute and cosy before anything else. The code is `src/parts-cartographer/cosmos/`:
+
+- `who.ts` says who each part is. Every part an assessment can name has its own design, and its own line in `alive/voices.ts`; a new part needs both (`who.spec.ts` checks it). A look the person chose is stored as `traits.world` and always wins.
+- Looks say only what is true: light is energy (even when unknown), a blanket of night sky means hiding, and the small one going round a protector is the one it protects on the person's map. The rest is drawing, and `ui/why-looks.jsx` says so.
+- One formula draws bodies (`bodies.ts`), fur, eyes and faces (`wool.ts`) and trinkets (`sewing.ts`), with real separate hairs (`coat.ts`: four coats, the springs they follow, and how a feeling shows in them). `studio.ts` owns the only drawing surface outside the map: a moving character is drawn in one go, and one at rest is exposed up to 64 times, with the lamp and the sky in turn, until it looks like a photograph. The map shows each character as its card's picture, always facing the person.
+- Eyes are toy eyes: large, dark, glossy, with little white, never human. Red wool gets brown eyes. Glasses throw no shadow, because it would fall on them.
+- A device without a graphics chip (`isWeak`, and every CI runner) gets layers of wool instead of separate hairs, no shadows and one exposure: hairs take seconds to prepare there. One browser test draws the full fur.
+
+`felt-atelier/` is the earlier generator, kept as a stand-alone tool. The app does not use it.
+
 ## Full-plan delivery continuity
 
 Use `.agents/skills/full-plan-delivery/SKILL.md` for the approved planning/execution process. The entire mission, scope and carried-forward decisions are in `.delivery/mission.json`; the configured live tracker is the only task-status authority.

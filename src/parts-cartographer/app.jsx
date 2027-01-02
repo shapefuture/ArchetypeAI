@@ -1,6 +1,16 @@
 import React, { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { StatusBar } from './ui/ui.jsx';
+import { flushSync } from 'react-dom';
 import { ModalLayer } from './ui/modal-layer.jsx';
+import { SideNav } from './ui/side-nav.jsx';
+import { useDesktop } from './ui/use-desktop.ts';
+import { installPress } from './alive/body.ts';
+import { clearMarks, lab } from './alive/clock.ts';
+import { liveOnce, startDirector } from './alive/director.ts';
+import { finds, onFinds } from './alive/finds.ts';
+import { installUnfolding } from './alive/moments.ts';
+import { revealFromFocus } from './alive/motion.ts';
+import { twinkle } from './alive/marks.ts';
+import { setSound } from './alive/sound.ts';
 import { store, KEYS } from './core/local-store';
 import { REMINDERS_KEY, readReminderSettings, reminderDecision } from './core/reminder-policy.ts';
 import { auth } from './core/auth.service.ts';
@@ -8,6 +18,7 @@ import { AI, ResilientAiAdapter } from './core/ai.adapter.ts';
 import { billing } from './core/billing.service.ts';
 import { telemetry } from './core/telemetry.ts';
 import { loadSensoryPreferences, saveSensoryPreferences, selectSensoryPreset, updateSensoryPreference } from './core/sensory-preferences.ts';
+import { afterSeen, readingTime } from './core/toast-time.ts';
 import { ambience, bindAmbienceSignals } from './services/ambience-gate.ts';
 import { navEntry, navOverlay, navSheet, planNavigation, readNavEntry, sameSheet } from './core/navigation-history.ts';
 import { localizeParts, storedParts } from './pal/seed-copy.ts';
@@ -57,12 +68,17 @@ const UniverseFail = named(loadOverlays, 'UniverseFail');
 const Journal = named(loadOverlays, 'Journal');
 const Share = named(loadOverlays, 'Share');
 const Booking = named(loadOverlays, 'Booking');
+const Ritual = lazy(() => import('./screens/ritual.jsx').then((module) => ({ default: module.Ritual })));
 
 /* Dialog names for screen readers: the overlay kind is a route id, not copy. */
 const OVERLAY_LABEL_KEYS = {
   booking: 'bookSession', login: 'loginT', mapgate: 'mapGateT', paywall: 'pwT',
-  'universe-fail': 'uniFailT', admin: 'adminTools', journal: 'journalT', help: 'helpT', install: 'installT',
+  'universe-fail': 'uniFailT', admin: 'adminTools', journal: 'journalT', ritual: 'ritualT', help: 'helpT', install: 'installT',
 };
+/* On a wide window the side menu stays beside these screens. The assessments and onboarding hide it: one thing at a time. */
+const MENU_SCREENS = new Set(['intro', 'cabinet', 'universe', 'innerverse', 'assessment-results', 'specialist-client-view']);
+/* Questions that need an answer first, so they cover the menu too. Every other overlay is a page beside it. */
+const DIALOG_OVERLAYS = new Set(['install', 'mapgate', 'universe-fail']);
 const overlayLabelKey = (kind) => OVERLAY_LABEL_KEYS[kind] ?? kind;
 
 /**
@@ -118,6 +134,9 @@ async function restoreCanonicalProfile(lang) {
   }
 }
 
+/* For checks only: stop the clock and step it, or ask for one sign of life. */
+if (typeof window !== 'undefined') window.__alive = { ...lab, once: liveOnce };
+
 export default function App() {
   /* ── cross-cutting state ── */
   // Only en and ru exist; any other stored value would blank every label.
@@ -135,9 +154,18 @@ export default function App() {
   const [profile, setProfileRaw] = useState(() => usableProfile(store.load(KEYS.profile, null)));
   const [crossTabSync, setCrossTabSync] = useState(0);
   const persistTranslation = useRef(true);
+  const translatedLang = useRef(null);
+  const langSavePending = useRef(false);
   const [overlay, setOverlay] = useState(null); // string | {kind, ...payload}
   const [sheet, setSheet] = useState(null);      // {type, ...}
   const [toastMsg, setToastMsg] = useState(null);
+  const toastEl = useRef(null);
+  // Buttons sink under a finger, and in a pause one small thing on the page lives for a moment (alive/).
+  useEffect(() => installPress(), []);
+  useEffect(() => installUnfolding(), []);
+  useEffect(() => startDirector(), []);
+  useEffect(() => onFinds(() => { const find = finds().at(-1); if (find) foundSomething.current?.(find); }), []);
+  const foundSomething = useRef(null);
   const [uniError, setUniError] = useState(false);
   const [deferredInstall, setDeferredInstall] = useState(null);
   const uniRef = useRef(null); // UniverseAPI once inited
@@ -159,7 +187,11 @@ export default function App() {
     document.documentElement.lang = lang;
     document.title = lang === 'ru' ? 'Innerverse · карта ваших частей' : 'Innerverse · your inner system';
   }, [lang]);
-  useEffect(() => { document.documentElement.setAttribute('data-theme', theme); }, [theme]);
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    // The browser's own bars take the page's colour.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#12132B' : '#FAF9F5');
+  }, [theme]);
   // Restore is an explicit local action. Refresh mounted state immediately;
   // it must not require a reload or trigger a cloud upload.
   useEffect(() => {
@@ -178,9 +210,15 @@ export default function App() {
   useEffect(() => {
     // After adopting data from another tab, translate it for this tab in memory only:
     // writing it back would make two tabs in different languages overwrite each other.
-    const persist = persistTranslation.current;
+    // A language change is this tab's own action (storage events never change `lang`), so it must reach storage
+    // even when an adoption from another tab arrives in the same render, or cancels this run before it saves.
+    // The switch stays pending until a run actually writes it (ArchetypeAI-0oajw).
+    if (translatedLang.current !== null && translatedLang.current !== lang) langSavePending.current = true;
+    translatedLang.current = lang;
+    const persist = persistTranslation.current || langSavePending.current;
     persistTranslation.current = true;
-    if (profile?.testModel !== 'angular-v2' || !profile.clinical) return;
+    // With no translated report there is nothing to save, so the switch is not left pending for a later adoption.
+    if (profile?.testModel !== 'angular-v2' || !profile.clinical) { langSavePending.current = false; return; }
     let active = true;
     import('./core/clinical-profile-adapter.ts').then(({ adaptClinicalProfile }) => {
       if (!active) return;
@@ -200,7 +238,7 @@ export default function App() {
           return { ...part, name: autoName ? canonical.name : part.name, nameEn: canonical.nameEn, nameRu: canonical.nameRu,
             archetype: { ...canonical.archetype, ...part.archetype } };
         });
-        if (persist) store.save(KEYS.parts, next);
+        if (persist) { store.save(KEYS.parts, next); langSavePending.current = false; }
         return next;
       });
     });
@@ -233,11 +271,14 @@ export default function App() {
   useEffect(() => { window.__APP_STATE = state; }, [state]);
 
   const t = useCallback((k) => (STRINGS[k] ? translate(k, lang) : k), [lang]);
+  const toastEnd = useRef(null);
   const toast = useCallback((msg) => {
     setToastMsg(msg);
-    clearTimeout(toast._t);
-    toast._t = setTimeout(() => setToastMsg(null), 2600);
+    toastEnd.current?.();
+    toastEnd.current = afterSeen(readingTime(String(msg)), () => setToastMsg(null));
   }, []);
+  useEffect(() => () => toastEnd.current?.(), []);
+  foundSomething.current = (find) => toast('✦ ' + t('findNew') + ': ' + t(`find_${find.moment}`) + (find.who ? `: ${t(`kind_${find.who}`)}` : ''));
 
   // Sample-part text is shown in the reader's language but stored in English (pal/seed-copy.ts).
   const setParts = useCallback((next) => {
@@ -285,7 +326,7 @@ export default function App() {
   }, []);
   const applySensoryPreset = useCallback((preset) => commitSensory(selectSensoryPreset(preset)), [commitSensory]);
   const updateSensory = useCallback((key, value) => commitSensory(updateSensoryPreference(sensory, key, value)), [commitSensory, sensory]);
-  useEffect(() => { import('./pal/sfx.ts').then((module) => module.setSfxEnabled(sensory.sound)); }, [sensory.sound]);
+  useEffect(() => { setSound(sensory.sound); }, [sensory.sound]);
   useEffect(() => { uniRef.current?.setMotionMode(sensory.motion); }, [sensory.motion]);
 
   /* ── ambience: rests while hidden, while text is typed, or while an error is shown ── */
@@ -298,7 +339,11 @@ export default function App() {
   }, []);
   useEffect(() => { ambience.set('error', uniError || overlay === 'universe-fail'); }, [uniError, overlay]);
 
+  // Going home or Back slides the other way, as in the supplied prototype.
+  const [direction, setDirection] = useState('forward');
   const go = useCallback((next) => {
+    setDirection(next === 'intro' ? 'back' : 'forward');
+    clearMarks();
     setState(next);
     telemetry.record('state', next);
     // leaving universe only sleeps it (instant re-entry)
@@ -343,7 +388,7 @@ export default function App() {
     const onPop = (event) => {
       const target = readNavEntry(event.state);
       if (!target) return;
-      if (target.route !== routeRef.current) go(target.route);
+      if (target.route !== routeRef.current) { go(target.route); setDirection('back'); }
       setOverlay((current) => (navOverlay(current) === target.overlay ? current : target.overlay));
       setSheet((current) => (sameSheet(navSheet(current), target.sheet) ? current : target.sheet));
     };
@@ -389,7 +434,7 @@ export default function App() {
   /* ── context value ── */
   const ctx = useMemo(() => ({
     lang, setLang: (l) => { setLang(l); store.save('ifs.lang', l); },
-    theme, setTheme: (v) => { setTheme(v); store.save('ifs.theme', v); },
+    theme, setTheme: (v) => { store.save('ifs.theme', v); revealFromFocus(() => flushSync(() => setTheme(v))); },
     sensory, sensoryStored, applySensoryPreset, updateSensory,
     t, state, go, dockTab, setDockTab,
     user, setUser, premium, setPremiumOn: (v) => { setPremium(v); },
@@ -416,7 +461,7 @@ export default function App() {
       if (!uniRef.current) uniRef.current = mod.initUniverse(host, theme === 'dark', sensory.motion);
       uniRef.current.setMotionMode(sensory.motion);
       uniRef.current.setParts(shownParts);
-      uniRef.current.onPick((id) => setSheet({ type: 'part', id }));
+      uniRef.current.onPick((id, x, y) => { if (x !== undefined) twinkle(x, y - 26, { size: 13 }); setSheet({ type: 'part', id }); });
       uniRef.current.wake();
       uniRef.current.resize();
       setUniReady(true);
@@ -500,6 +545,7 @@ export default function App() {
       case 'restore': return <Suspense fallback={<Loading />}><BackupRestore /></Suspense>;
       case 'therapist': return <Therapist />;
       case 'journal': return <Journal />;
+      case 'ritual': return <Ritual />;
       case 'share': return <Share />;
       case 'booking': return <Booking />;
       case 'admin': return <Suspense fallback={<Loading />}><AdminDashboard /></Suspense>;
@@ -522,15 +568,17 @@ export default function App() {
     }
   })();
 
-  const showDock = state === 'intro';
+  const desktop = useDesktop();
+  const showMenu = desktop && MENU_SCREENS.has(state);
+  const showDock = state === 'intro' && !desktop;
+  const pageBesideMenu = showMenu && overlayKind !== null && !DIALOG_OVERLAYS.has(overlayKind);
 
   return (
     <AppCtx.Provider value={ctx}>
       <div className="stage">
-        <div className="stage-caption">{lang === 'ru' ? 'Innerverse · ваша внутренняя система' : 'Innerverse · your inner system'}</div>
-        <div className="phone grain" data-theme={theme} data-motion={sensory.motion}
+        <div className={`phone grain ${showMenu ? 'with-rail' : ''}`} data-screen={state} data-theme={theme} data-motion={sensory.motion} data-nav={direction}
           data-texture={sensory.texture ? 'rich' : 'quiet'} data-density={sensory.density}>
-          <StatusBar />
+          {showMenu && <SideNav inert={Boolean(sheet) || (overlayKind !== null && !pageBesideMenu)} onMapHover={prefetchUni} />}
 
           {/* three.js canvas — OUTSIDE the switch */}
           <div id="universe-host" className={`universe-host ${state === 'universe' ? 'on' : ''}`} />
@@ -544,10 +592,10 @@ export default function App() {
             {showDock && <Dock onSkyHover={prefetchUni} />}
           </div>
 
-          {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
+          {toastMsg && <div className="toast" role="status" ref={toastEl}>{toastMsg}</div>}
 
           {sheetEl && <ModalLayer label={t('parts')} onClose={() => setSheet(null)}><RouteBoundary resetKey={sheet?.type}><Suspense fallback={<Loading />}>{sheetEl}</Suspense></RouteBoundary></ModalLayer>}
-          {ov && <ModalLayer key={`${user?.linked ? user.uid : 'guest'}:${typeof overlay === 'string' ? overlay : overlay?.kind}`} label={t(overlayLabelKey(typeof overlay === 'string' ? overlay : overlay?.kind))} onClose={() => setOverlay(null)}><RouteBoundary resetKey={typeof overlay === 'string' ? overlay : overlay?.kind}><Suspense fallback={<Loading />}>{ov}</Suspense></RouteBoundary></ModalLayer>}
+          {ov && <ModalLayer key={`${user?.linked ? user.uid : 'guest'}:${typeof overlay === 'string' ? overlay : overlay?.kind}`} label={t(overlayLabelKey(typeof overlay === 'string' ? overlay : overlay?.kind))} modal={!pageBesideMenu} onClose={() => setOverlay(null)}><RouteBoundary resetKey={typeof overlay === 'string' ? overlay : overlay?.kind}><Suspense fallback={<Loading />}>{ov}</Suspense></RouteBoundary></ModalLayer>}
         </div>
       </div>
     </AppCtx.Provider>
@@ -577,10 +625,10 @@ function Dock({ onSkyHover }) {
             <button key="fab" className="dock-fab"
               onClick={() => setOverlay('journal')}
               aria-label={t('journalT')}>
-              <svg className="fab-bolt" viewBox="0 0 24 24" aria-hidden="true">
+              <span className="fab-disc"><svg className="fab-bolt" viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="currentColor" fillRule="evenodd" clipRule="evenodd"
                   d="M5.25 4.5A2.25 2.25 0 0 1 7.5 2.25H19a.9.9 0 0 1 .9.9v15.7a.9.9 0 0 1-.9.9H7.5a2.25 2.25 0 0 0-2.25 2.25V4.5Zm4 4.6h7.4v1.7H9.25V9.1Zm0 3.3h7.4v1.7H9.25v-1.7Zm0 3.3h4.9v1.7H9.25v-1.7Z" />
-              </svg>
+              </svg></span>
               <span className="fab-label">{t('journalT')}</span>
             </button>
           );
@@ -590,11 +638,10 @@ function Dock({ onSkyHover }) {
           return <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d={map[name]} /></svg>;
         };
         return (
-          <button key={tab.id} className={`dock-tab ${dockTab === tab.id ? 'on' : ''}`} onClick={() => onTab(tab.id)}>
+          <button key={tab.id} className={`dock-tab ${dockTab === tab.id ? 'on' : ''}`} aria-current={dockTab === tab.id ? 'page' : undefined} onClick={() => onTab(tab.id)}>
             <span className="d-ico"><Icon name={tab.ico} /></span>
             <span>{tab.label}</span>
             {tab.id === 'coach' && !premium && <span className="d-lock">🔒</span>}
-            <span className="d-dot" />
           </button>
         );
       })}

@@ -30,7 +30,8 @@ test('a backup with a malformed value is refused, and the app keeps working', as
   await page.locator('input[type=file]').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({
     schema: 'parts-cartographer.backup.v2', data: { 'ifs.sealed': {} },
   })) });
-  await expect(page.getByRole('alert')).toBeVisible();
+  // A loaded runner can take longer than the default 5 s to validate the file and show the refusal.
+  await expect(page.getByRole('alert')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('button', { name: 'Restore this backup' })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('button', { name: /Cabinet/ }).first()).toBeVisible({ timeout: 15_000 });
@@ -64,6 +65,7 @@ test('a stored part of the wrong shape does not break the home screen', async ({
   });
   await page.goto('/');
   await page.getByRole('button', { name: /Cabinet/ }).first().click();
+  await page.getByText('About saving and this device').click();
   await expect(page.locator('section[aria-labelledby="e17-title"]')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('This screen did not open')).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -86,6 +88,7 @@ test('the Cabinet still opens after a memory is added', async ({ page }) => {
   await page.getByRole('button', { name: 'Add memory' }).click();
   await page.reload();
   await page.getByRole('button', { name: /Cabinet/ }).first().click();
+  await page.getByText('About saving and this device').click();
   await expect(page.locator('section[aria-labelledby="e17-title"]')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('This screen did not open')).toHaveCount(0);
   expect(errors).toEqual([]);

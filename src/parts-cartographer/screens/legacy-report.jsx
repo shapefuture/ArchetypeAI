@@ -229,7 +229,7 @@ export function LegacyClinicalReport({
           <button className="btn small" onClick={downloadBackup}>{ui.downloadBackup}</button>
         </div>
 
-        <div className="card mt16" style={{ borderColor: 'var(--yolk)' }}>
+        <div className="card mt16" style={{ borderColor: 'var(--edge)' }}>
           <div className="kicker" style={{ color: 'var(--accent-text)' }}>{resultCopy.eyebrow}</div>
           <h1 className="h2 mt8">{resultCopy.title}</h1>
           <p className="sub mt8">{resultCopy.description}</p>

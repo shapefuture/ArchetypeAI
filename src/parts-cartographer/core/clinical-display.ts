@@ -28,7 +28,7 @@ const PART_NAME_RU: Record<string, string> = {
   controller: 'Контролёр',
   analyst: 'Аналитик',
   hermit: 'Отшельник',
-  bypasser: 'Обходчик',
+  bypasser: 'Вечный оптимист',
   numb: 'Онемение',
   rebel: 'Бунтарь',
   charmer: 'Обаяшка',
@@ -38,7 +38,7 @@ const PART_NAME_RU: Record<string, string> = {
   unseen: 'Незамеченный',
   sage: 'Мудрец',
   warrior: 'Воин',
-  caregiver: 'Заботник',
+  caregiver: 'Заботливый',
   explorer: 'Исследователь',
 };
 

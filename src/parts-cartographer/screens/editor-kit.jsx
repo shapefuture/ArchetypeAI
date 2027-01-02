@@ -1,135 +1,117 @@
-import React from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { useApp } from '../app.jsx';
-import { COLORS, EYES, FACES, HEADS, MOUTHS, SHAPES } from '../pal/traits.ts';
-import { EyesIcon, FaceIcon, HeadIcon, MouthIcon, ShapeIcon } from '../pal/Character.tsx';
+import { BADGES, COAT_NAMES, DYES, EXTRAS, HEADS, KINDS, MOODS, PATTERNS, usualPattern, wear } from '../cosmos/world.ts';
+import { Character } from '../pal/Character.tsx';
+import { AlivePart } from '../ui/alive-part.jsx';
 
-/* Names of the shapes, eyes and mouths the customizer offers, for tooltips and screen readers, in the active language. */
-const TRAIT_NAMES = {
-  en: {
-    shape: { cloud: 'Cloud', frog: 'Frog', triangle: 'Triangle', heart: 'Heart', bean: 'Bean', drop: 'Drop', crescent: 'Crescent', square: 'Square', flower: 'Flower', mochi: 'Mochi', pentagon: 'Pentagon', pill: 'Pill', egg: 'Egg' },
-    eyes: { ovals: 'Oval eyes', googly: 'Googly eyes', closed: 'Closed eyes', wink: 'Wink', tiny: 'Tiny eyes' },
-    mouth: { none: 'No mouth', smile: 'Smile', o: 'Open mouth', flat: 'Flat mouth', grin: 'Grin' },
-    face: { none: 'No glasses', glasses: 'Glasses', shades: 'Sunglasses' },
-  },
-  ru: {
-    shape: { cloud: 'Облако', frog: 'Лягушка', triangle: 'Треугольник', heart: 'Сердце', bean: 'Фасолина', drop: 'Капля', crescent: 'Полумесяц', square: 'Квадрат', flower: 'Цветок', mochi: 'Моти', pentagon: 'Пятиугольник', pill: 'Таблетка', egg: 'Яйцо' },
-    eyes: { ovals: 'Овальные глаза', googly: 'Глаза навыкате', closed: 'Закрытые глаза', wink: 'Подмигивание', tiny: 'Маленькие глаза' },
-    mouth: { none: 'Без рта', smile: 'Улыбка', o: 'Открытый рот', flat: 'Ровный рот', grin: 'Широкая улыбка' },
-    face: { none: 'Без очков', glasses: 'Очки', shades: 'Солнцезащитные очки' },
-  },
-};
-
-/* Russian names of the colours (pal/traits.ts names them in English only), for screen readers in the Russian UI. */
-const COLOUR_NAMES_RU = {
-  Azure: 'Лазурный', Lime: 'Лаймовый', Yolk: 'Желток', Magenta: 'Пурпурный', Tomato: 'Томатный', Tang: 'Мандариновый',
-  Mint: 'Мятный', Grape: 'Виноградный', Sky: 'Небесный', Cocoa: 'Шоколадный', Ink: 'Чернильный', Chalk: 'Меловой',
-};
-
-/* Cute chunky option buttons — style DNA from cutebuttons Customizer */
-const BTN = {
-  width: 46, height: 46, borderRadius: 16,
-  display: 'grid', placeItems: 'center',
-  background: 'var(--surface2)', border: '1.5px solid var(--line)',
-  boxShadow: '0 5px 0 rgba(0,0,0,.4), inset 0 1.5px 0 rgba(255,255,255,.1)',
-  transition: 'transform .1s, box-shadow .1s',
-  color: 'var(--text)',
-};
-const ON = {
-  ...BTN,
-  background: '#FFD000', color: '#16161c', borderColor: '#e6bc00',
-  transform: 'translateY(-2px)', boxShadow: '0 7px 0 #8a6d00',
-};
-
-function Section({ title, kicker, children }) {
+/** The stage of the editor: the part itself, alive under a night sky. It changes as it is dressed. */
+export function PartStage({ part, onShuffle, onUndo }) {
+  const { t } = useApp();
   return (
-    <div style={{ marginBottom: 20 }}>
-      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-        <h3 style={{ fontFamily: 'var(--font-round)', fontSize: 13.5, fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase' }}>{title}</h3>
-        <span className="faint" style={{ fontSize: 10, fontWeight: 900, letterSpacing: '.18em', textTransform: 'uppercase' }}>{kicker}</span>
+    <div className={`alive-stage studio-stage t-${part.family}`}>
+      <AlivePart part={part} />
+      <b className="studio-name">{part.name}</b>
+      <div className="studio-tools">
+        <button className="ibtn" aria-label={t('stShuffle')} title={t('stShuffle')} onClick={onShuffle}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c1.8 0 3-1.3 4-3M13.5 10c1-1.7 2.2-3 4-3H21M18 4l3 3-3 3M18 14l3 3-3 3" /></svg>
+        </button>
+        {onUndo && <button className="ibtn" aria-label={t('stUndo')} title={t('stUndo')} onClick={onUndo}>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12h-4" /></svg>
+        </button>}
       </div>
-      <div className="row wrap" style={{ gap: 9 }}>{children}</div>
     </div>
   );
 }
 
-export function CustomizerLike({ traits, onChange, disabled }) {
-  const { t, lang } = useApp();
-  const headLabels = lang === 'ru' ? { none: 'Без украшения', beret: 'Лунный гребень', halo: 'Кольцо Сатурна', horns: 'Планета', party: 'Звёздный росток' } : { none: 'No topper', beret: 'Moon crest', halo: 'Saturn ring', horns: 'Planet stalk', party: 'Star sprout' };
-  const names = TRAIT_NAMES[lang === 'ru' ? 'ru' : 'en'];
-  const colourName = (colour) => (lang === 'ru' ? COLOUR_NAMES_RU[colour.name] ?? colour.name : colour.name);
-  const b = (on) => (on ? ON : BTN);
+const TABS = [['who', 'stWho'], ['mood', 'stMood'], ['wear', 'stWear'], ['colour', 'stColour'], ['now', 'stNow']];
+const THINGS = [...HEADS.slice(1), ...EXTRAS];
+
+/** One choice, shown on the person's own character. */
+function Try({ part, world, on, label, close, onPick }) {
+  return (
+    <button type="button" className={`try ${on ? 'on' : ''}`} aria-pressed={on} onClick={onPick}>
+      <span className="try-art"><Character part={{ ...part, traits: { ...part.traits, world } }} close={close} showShadow={false} /></span>
+      <span>{label}</span>
+    </button>
+  );
+}
+function Dial({ label, ends, value, onChange }) {
+  const id = useId();
+  return (
+    <div className="world-dial">
+      <label htmlFor={id}>{label}</label>
+      <div><span aria-hidden="true">{ends[0]}</span><input id={id} type="range" min="0" max="100" value={Math.round(value * 100)} aria-valuetext={`${ends[0]} – ${ends[1]}: ${Math.round(value * 100)}%`} onChange={(event) => onChange(Number(event.target.value) / 100)} /><span aria-hidden="true">{ends[1]}</span></div>
+    </div>
+  );
+}
+function Choice({ title, options, value, name, onPick }) {
+  return (
+    <div className="mt16" role="group" aria-label={title}>
+      <h3 className="world-h">{title}</h3>
+      <div className="row wrap" style={{ gap: 8 }}>
+        {options.map((option) => <button key={option} type="button" className={`chip world-chip ${value === option ? 'on' : ''}`} aria-pressed={value === option} onClick={() => onPick(option)}>{name(option)}</button>)}
+      </div>
+    </div>
+  );
+}
+
+/** One group of choices. The character on the stage wears each of them at once. */
+export function WorldChoices({ part, world, onChange, tab }) {
+  const { t } = useApp();
+  // Only what is being chosen is different in the small pictures, and nothing hides it.
+  const bare = { ...world, badge: 'none', head: 'none', extras: [], open: 1, big: 0.9 };
+  if (tab === 'who') return <div className="try-grid">{KINDS.map((kind) => <Try key={kind} part={part} world={{ ...bare, kind, pattern: usualPattern(kind, world.pattern) }} on={world.kind === kind} label={t(`world_${kind}`)} onPick={() => onChange({ ...world, kind, pattern: usualPattern(kind, world.pattern) })} />)}</div>;
+  if (tab === 'mood') return <div className="try-grid">{MOODS.map((mood) => <Try key={mood} part={part} close world={{ ...bare, mood }} on={world.mood === mood} label={t(`mood_${mood}`)} onPick={() => onChange({ ...world, mood })} />)}</div>;
+  if (tab === 'wear') return <div className="try-grid">{THINGS.map((thing) => <Try key={thing} part={part} world={wear(bare, thing)} on={world.head === thing || world.extras.includes(thing)} label={t(`wear_${thing}`)} onPick={() => onChange(wear(world, thing))} />)}</div>;
+  if (tab === 'colour') return (
+    <div>
+      <div className="row wrap" style={{ gap: 10 }} role="group" aria-label={t('stColour')}>
+        {DYES.map(([wool], dye) => <button key={wool} type="button" className={`swatch ${world.dye === dye ? 'on' : ''}`} style={{ background: wool }} title={t(`dye_${dye}`)} aria-label={t(`dye_${dye}`)} aria-pressed={world.dye === dye} onClick={() => onChange({ ...world, dye })} />)}
+      </div>
+      <Choice title={t('stCoat')} options={COAT_NAMES} value={world.coat ?? 'plush'} name={(coat) => t(`coat_${coat}`)} onPick={(coat) => onChange({ ...world, coat })} />
+      <Choice title={t('stPattern')} options={PATTERNS} value={world.pattern} name={(pattern) => t(`pattern_${pattern}`)} onPick={(pattern) => onChange({ ...world, pattern })} />
+      <Choice title={t('stBadge')} options={BADGES} value={world.badge} name={(badge) => t(`badge_${badge}`)} onPick={(badge) => onChange({ ...world, badge })} />
+    </div>
+  );
   return (
     <div>
-      <Section title={t('edSil')} kicker={t('edAnat')}>
-        {SHAPES.map((s) => (
-          <button key={s} title={names.shape[s]} aria-label={names.shape[s]} aria-pressed={traits.shape === s} disabled={disabled} style={b(traits.shape === s)} onClick={() => onChange({ shape: s })}>
-            <ShapeIcon shape={s} className="" />
-          </button>
-        ))}
-      </Section>
+      <Dial label={t('stBlanket')} ends={[t('stHides'), t('stOpen')]} value={world.open} onChange={(open) => onChange({ ...world, open })} />
+      <Dial label={t('stSize')} ends={[t('stSmall'), t('stBig')]} value={world.big} onChange={(big) => onChange({ ...world, big })} />
+      <p className="sub mt12" style={{ fontSize: 13.5 }}>{t('stGlowNote')}</p>
+    </div>
+  );
+}
 
-      <Section title={t('edFleece')} kicker={t('edDye')}>
-        {COLORS.map((c) => (
-          <button key={c.value} title={colourName(c)} aria-label={colourName(c)} aria-pressed={traits.color === c.value} disabled={disabled}
-            style={{
-              width: 40, height: 40, borderRadius: '50%', background: c.value,
-              border: '2px solid rgba(0,0,0,.35)',
-              boxShadow: '0 4px 0 rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.35)',
-              transform: traits.color === c.value ? 'scale(1.12)' : 'none',
-              outline: traits.color === c.value ? '3px solid #FFD000' : 'none',
-              outlineOffset: 2,
-            }}
-            onClick={() => onChange({ color: c.value })} />
+/** One group of choices at a time, so the character stays in view while it changes. */
+export function StudioTabs({ part, world, onChange }) {
+  const { t } = useApp();
+  const [tab, setTab] = useState('who');
+  const id = useId();
+  const list = useRef(null);
+  const panel = useRef(null);
+  // Another group starts from its beginning, also when the last one was scrolled far down.
+  useLayoutEffect(() => {
+    panel.current.scrollTop = 0;
+    if (panel.current.getBoundingClientRect().top < list.current.getBoundingClientRect().bottom) panel.current.scrollIntoView?.({ block: 'start' });
+  }, [tab]);
+  const onKeyDown = (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = (TABS.findIndex(([name]) => name === tab) + step + TABS.length) % TABS.length;
+    setTab(TABS[next][0]);
+    list.current.children[next].focus();
+  };
+  return (
+    <div>
+      <div className="studio-tabs" role="tablist" aria-label={t('stLook')} ref={list} onKeyDown={onKeyDown}>
+        {TABS.map(([name, label]) => (
+          <button key={name} role="tab" id={`${id}-${name}`} aria-selected={tab === name} aria-controls={`${id}-panel`} tabIndex={tab === name ? 0 : -1} onClick={() => setTab(name)}>{t(label)}</button>
         ))}
-      </Section>
-
-      <Section title={t('edGaze')} kicker={t('edWindows')}>
-        {EYES.map((e) => (
-          <button key={e} title={names.eyes[e]} aria-label={names.eyes[e]} aria-pressed={traits.eyes === e} disabled={disabled} style={b(traits.eyes === e)} onClick={() => onChange({ eyes: e })}>
-            <EyesIcon style={e} />
-          </button>
-        ))}
-      </Section>
-
-      <Section title={t('edMug')} kicker={t('edOpt')}>
-        {MOUTHS.map((m) => (
-          <button key={m} title={names.mouth[m]} aria-label={names.mouth[m]} aria-pressed={traits.mouth === m} disabled={disabled} style={b(traits.mouth === m)} onClick={() => onChange({ mouth: m })}>
-            <MouthIcon style={m} />
-          </button>
-        ))}
-      </Section>
-
-      <div className="row" style={{ gap: 20, alignItems: 'flex-start' }}>
-        <div className="grow">
-          <Section title={t('edLid')} kicker={t('edHead')}>
-            {HEADS.map((h) => (
-              <button key={h} title={headLabels[h]} aria-label={headLabels[h]} aria-pressed={traits.head === h} disabled={disabled} style={b(traits.head === h)} onClick={() => onChange({ head: h })}>
-                <HeadIcon style={h} />
-              </button>
-            ))}
-          </Section>
-        </div>
-        <div className="grow">
-          <Section title={t('edFace')} kicker={t('edOptic')}>
-            {FACES.map((f) => (
-              <button key={f} title={names.face[f]} aria-label={names.face[f]} aria-pressed={traits.face === f} disabled={disabled} style={b(traits.face === f)} onClick={() => onChange({ face: f })}>
-                <FaceIcon style={f} />
-              </button>
-            ))}
-          </Section>
-        </div>
       </div>
-
-      <Section title={t('edExtras')} kicker={t('edDrama')}>
-        <button disabled={disabled} style={{ ...b(traits.bow), width: 'auto', padding: '0 16px', fontSize: 13, fontWeight: 900, fontFamily: 'var(--font-round)' }}
-          onClick={() => onChange({ bow: !traits.bow })}>
-          {t('edBow')} {traits.bow ? t('onT') : t('offT')}
-        </button>
-        <button disabled={disabled} style={{ ...b(traits.cheeks), width: 'auto', padding: '0 16px', fontSize: 13, fontWeight: 900, fontFamily: 'var(--font-round)' }}
-          onClick={() => onChange({ cheeks: !traits.cheeks })}>
-          {t('edBlush')} {traits.cheeks ? t('onT') : t('offT')}
-        </button>
-      </Section>
+      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`} className="studio-panel" ref={panel}>
+        <WorldChoices key={tab} part={part} world={world} onChange={onChange} tab={tab} />
+      </div>
     </div>
   );
 }

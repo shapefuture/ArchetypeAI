@@ -1,27 +1,53 @@
 /* Assessment 2.0 screens. Uses the app's tokens; works at phone width with no horizontal scroll. */
-.p2 { display: grid; gap: 14px; padding: 16px; max-width: 640px; margin: 0 auto; }
-.p2-title { margin: 4px 0 0; font-size: 1.35rem; line-height: 1.25; }
-.p2-kicker { margin: 0; font-size: 0.85rem; opacity: 0.8; }
-.p2-note { margin: 0; font-size: 0.9rem; opacity: 0.85; }
-.p2-status { margin: 0; min-height: 1.2em; font-weight: 600; }
-.p2-progress { width: 100%; height: 6px; }
+.p2 { display: grid; gap: 16px; max-width: 640px; margin: 0 auto; }
+.p2-head { display: flex; align-items: center; gap: 14px; padding: calc(12px + var(--safe-top)) 20px 12px; }
+.p2-head + .scroll { padding-top: 10px; }
+.p2-foot { padding: 12px 20px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--bg); }
+.p2-foot > *, .p2-head { width: 100%; max-width: 680px; margin-inline: auto; }
+@media (min-width: 521px) { .p2-head { padding-top: 22px; } }
+.p2-title { margin: 4px 0 0; font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; outline: none; }
+.p2-kicker { margin: 0 0 6px; font-size: 0.82rem; font-weight: 600; color: var(--text-dim); }
+.p2-lead { margin: -6px 0 0; font-size: 1.02rem; line-height: 1.5; color: var(--text-dim); }
+.p2-note { margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--text-dim); }
+.p2-status { margin: 0; min-height: 1.2em; font-weight: 700; }
+.p2-progress { display: block; appearance: none; width: 100%; height: 9px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface2); overflow: hidden; }
+.p2-progress::-webkit-progress-bar { background: transparent; }
+.p2-progress::-webkit-progress-value { background: var(--yolk); border-radius: 999px; box-shadow: inset 0 0 0 1px var(--outline); transition: width .5s cubic-bezier(.16, 1, .3, 1); }
+.p2-progress::-moz-progress-bar { background: var(--yolk); }
+/* Steps slide in; answers squash and spring like every other control. */
+.step-0 { animation: step-a .34s cubic-bezier(.16, 1, .3, 1); } .step-1 { animation: step-b .34s cubic-bezier(.16, 1, .3, 1); }
+@keyframes step-a { from { opacity: 0; transform: translateX(26px); } } @keyframes step-b { from { opacity: 0; transform: translateX(26px); } }
 .p2-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.p2-card { display: grid; gap: 4px; text-align: left; width: 100%; padding: 12px; cursor: pointer; }
-.p2-card.p2-most, .p2-card.p2-least { outline: 2px solid currentColor; }
-.p2-tag { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
-.p2-choices { display: grid; gap: 8px; grid-template-columns: 1fr; }
-.p2-choice { width: 100%; text-align: left; }
-.p2-choice.on { outline: 2px solid currentColor; }
-.p2-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.p2-chip.on { outline: 2px solid currentColor; }
-.p2-scale { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.p2-card { display: grid; gap: 5px; text-align: left; width: 100%; padding: 15px 17px; cursor: pointer; border: 1.5px solid var(--line-strong); border-radius: 20px; line-height: 1.45; transition: transform var(--spring), background-color .16s ease, border-color .16s ease; }
+.p2-card:active, .p2-choice:active { transform: scale(.985); transition: transform var(--press); }
+.p2-card.p2-most { background: var(--yolk); color: #1A1A1A; border-color: var(--outline); box-shadow: 0 3px 0 var(--outline); }
+.p2-card.p2-most :is(.sub, .p2-tag) { color: #1A1A1A; }
+.p2-card.p2-least { background: var(--surface2); border-color: var(--edge); }
+.p2-tag { font-size: 0.78rem; font-weight: 700; color: var(--text-dim); }
+.p2-tag:empty { display: none; }
+.p2-choices { display: grid; gap: 9px; grid-template-columns: 1fr; }
+.p2-choice.btn { width: 100%; justify-content: flex-start; text-align: left; border-radius: 18px; padding-block: 11px; font-weight: 600; border-color: var(--line-strong); box-shadow: none; }
+.p2-choice.btn.on { background: var(--yolk); color: #1A1A1A; border-color: var(--outline); box-shadow: 0 3px 0 var(--outline); }
+.p2-chips { display: flex; flex-wrap: wrap; gap: 9px; }
+.p2-chip.chip { min-height: 44px; padding-inline: 16px; font-size: 14px; }
+.p2-chips .btn.on, .p2-scale .btn.on { background: var(--yolk); color: #1A1A1A; border-color: var(--outline); }
+.p2-scale { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
 .p2-fieldset { border: 0; padding: 0; margin: 0 0 12px; display: grid; gap: 4px; }
-.p2-fieldset legend { font-size: 0.95rem; margin-bottom: 4px; }
-.p2-check { display: flex; gap: 8px; align-items: flex-start; }
+.p2-fieldset legend { font-size: 0.98rem; font-weight: 600; margin-bottom: 4px; line-height: 1.4; }
+.p2-check { display: flex; gap: 12px; align-items: center; min-height: 48px; font-weight: 600; line-height: 1.4; }
+.p2-check input { flex: 0 0 24px; width: 24px; height: 24px; accent-color: #1A1A1A; }
+[data-theme='dark'] .p2-check input { accent-color: var(--yolk); }
 .p2-nav { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.p2-nav .btn { min-width: 128px; }
 .p2-support { border-left: 4px solid #DE5F50; }
-.p2-bar { height: 8px; border-radius: 4px; background: rgba(127, 127, 127, 0.25); overflow: hidden; margin-top: 6px; }
-.p2-bar > span { display: block; height: 100%; background: currentColor; }
+.p2-bar { height: 12px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--line-strong); overflow: hidden; margin-top: 8px; }
+.p2-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--yolk); box-shadow: inset 0 0 0 1px var(--outline); transform-origin: 0 50%; animation: grow-x .7s cubic-bezier(.16, 1, .3, 1) .25s backwards; }
+@keyframes grow-x { from { transform: scaleX(0); } }
+/* A part on the result: its own character beside what the answers say. */
+.p2-part { display: grid; grid-template-columns: 74px 1fr; column-gap: 16px; padding: 16px; font-size: 0.95rem; line-height: 1.5; }
+.p2-part > :not(.p2-face) { grid-column: 2; }
+.p2-face { grid-row: 1 / span 9; align-self: start; width: 74px; padding: 2px; border-radius: 20px; background: var(--tint); border: 1.5px solid var(--outline); }
+.p2 h3 { font-family: var(--font-display); font-size: 1.12rem; font-weight: 700; }
 .p2-pad-wrap { width: 100%; max-width: 360px; margin: 0 auto; }
 .p2-pad { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 12px; border: 1px solid rgba(127, 127, 127, 0.5);
   background: linear-gradient(to right, rgba(127,127,127,0.08) 50%, transparent 50%), linear-gradient(to bottom, rgba(127,127,127,0.08) 50%, transparent 50%);
@@ -36,4 +62,13 @@
 .p2-depth { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 0.85rem; }
 .p2-depth-name { grid-column: 1 / -1; font-weight: 600; }
 .p2-depth input { width: 100%; }
-@media (max-width: 480px) { .p2 { padding: 12px; } .p2-nav { flex-wrap: wrap; } }
+.p2-prov { margin: 0; display: grid; gap: 6px; }
+.p2-prov-svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; }
+.p2-prov-frame { fill: rgba(127, 127, 127, 0.06); stroke: rgba(127, 127, 127, 0.5); }
+.p2-prov-axis { stroke: rgba(127, 127, 127, 0.35); stroke-dasharray: 3 3; }
+.p2-prov-edge { fill: currentColor; font-size: 9px; opacity: 0.75; }
+.p2-prov-point { fill: currentColor; fill-opacity: 0.3; }
+.p2-prov-top { fill-opacity: 1; stroke: currentColor; stroke-width: 2; }
+.p2-prov-rank { fill: currentColor; font-size: 10px; font-weight: 700; }
+.p2-prov-label { font-size: 0.85rem; text-align: center; text-wrap: balance; opacity: 0.85; }
+@media (max-width: 480px) { .p2-nav .btn { flex: 1; min-width: 0; padding-inline: 12px; } .p2-nav > span:empty { display: none; } }

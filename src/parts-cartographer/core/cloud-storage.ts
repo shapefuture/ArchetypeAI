@@ -69,8 +69,8 @@ export function snapshot(profile: unknown, parts: unknown[], at: string): CloudM
   if (Array.isArray(parts) && parts.length > CLOUD_PART_LIMIT) throw new RangeError(`A cloud copy holds at most ${CLOUD_PART_LIMIT} parts`);
   const safeParts = Array.isArray(parts) ? parts.map((part) => {
     const projected = pick(part, ['id', 'name', 'nameEn', 'nameRu', 'family', 'traits', 'role', 'blurb', 'energy', 'burden', 'need', 'voice', 'star', 'since', 'archetype']);
-    projected.traits = pick(projected.traits, ['characterSeed', 'shape', 'color', 'eyes', 'mouth', 'head', 'face', 'bow', 'cheeks']);
-    if (projected.archetype) projected.archetype = pick(projected.archetype, ['schema', 'sourceAssessment', 'coordinates', 'coordinateBasis', 'cluster', 'prominence', 'size', 'partType', 'developmentalOrigin', 'description', 'wound', 'shadow', 'invitation', 'coreBelief', 'attracts', 'axisVersion', 'unmeasuredAxes', 'depthRecord']);
+    projected.traits = pick(projected.traits, ['characterSeed', 'shape', 'color', 'eyes', 'mouth', 'head', 'face', 'bow', 'cheeks', 'world']);
+    if (projected.archetype) projected.archetype = pick(projected.archetype, ['schema', 'sourceAssessment', 'coordinates', 'coordinateBasis', 'cluster', 'prominence', 'size', 'partType', 'developmentalOrigin', 'description', 'wound', 'shadow', 'invitation', 'coreBelief', 'attracts', 'axisVersion', 'unmeasuredAxes', 'depthRecord', 'classKnown', 'levelKnown']);
     return projected;
   }) : [];
   return {

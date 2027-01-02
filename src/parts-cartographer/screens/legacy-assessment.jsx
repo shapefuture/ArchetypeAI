@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { withoutExamples } from '../core/example-parts.ts';
 import { useApp } from '../app.jsx';
 import { Steps } from '../ui/ui.jsx';
 import { store } from '../core/local-store';
@@ -299,7 +300,7 @@ export function Legacy64Assessment() {
       setAiAnalysisBusy(false);
     }
     const generated = buildLegacyUniverseParts(result, scoringMethod === 'fallback');
-    const retained = parts.filter((part) => part.archetype?.sourceAssessment !== 'legacy64');
+    const retained = withoutExamples(parts).filter((part) => part.archetype?.sourceAssessment !== 'legacy64');
     setParts([...retained, ...generated]);
     setUniverseMode('parts');
     go('universe');
@@ -332,7 +333,7 @@ export function Legacy64Assessment() {
             <div className="grow kicker">{lang === 'ru' ? 'Старая оценка отношений · 64 пункта' : 'Legacy relational assessment · 64 items'}</div>
             <Steps total={5} at={0} />
           </div>
-          <div className="card mt16" style={{ borderColor: 'var(--yolk)' }}>
+          <div className="card mt16" style={{ borderColor: 'var(--edge)' }}>
             <div className="kicker" style={{ color: 'var(--accent-text)' }}>{t('consent')}</div>
             <p className="sub mt8" style={{ color: 'var(--text)' }}>{CONSENT_TEXT[lang]}</p>
             <p className="sub mt8">{lang === 'ru'

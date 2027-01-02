@@ -29,12 +29,13 @@ const refusingStorage: TestStorage = {
 };
 
 describe('sensory preferences', () => {
-  it('starts gentle with sound off and supports independent overrides', () => {
-    expect(DEFAULT_SENSORY_PREFERENCES).toMatchObject({ motion: 'gentle', sound: false, density: 'open' });
+  it('starts with the full animations and sound off, and supports independent overrides', () => {
+    expect(DEFAULT_SENSORY_PREFERENCES).toEqual(selectSensoryPreset('lively'));
+    expect(DEFAULT_SENSORY_PREFERENCES).toMatchObject({ motion: 'lively', sound: false, density: 'open' });
     const lively = selectSensoryPreset('lively');
     const custom = updateSensoryPreference(lively, 'sound', true);
 
-    expect(custom).toMatchObject({ preset: 'custom', motion: 'lively', sound: true, texture: true, density: 'compact' });
+    expect(custom).toMatchObject({ preset: 'custom', motion: 'lively', sound: true, texture: true, density: 'open' });
   });
 
   it('persists settings locally and safely falls back from malformed values', () => {
@@ -45,7 +46,7 @@ describe('sensory preferences', () => {
     expect(storage.getItem(SENSORY_PREFERENCES_KEY)).not.toBeNull();
     expect(loadSensoryPreferences(storage)).toEqual(compact);
     expect(normalizeSensoryPreferences({ motion: 'fast', sound: 'yes', density: 'tiny' })).toMatchObject({
-      motion: 'gentle', sound: false, density: 'open',
+      motion: 'lively', sound: false, density: 'open',
     });
   });
 

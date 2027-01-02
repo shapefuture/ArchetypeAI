@@ -1,15 +1,9 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 
-import '@fontsource/titan-one/400.css';
-import '@fontsource/fredoka/500.css';
-import '@fontsource/fredoka/600.css';
-import '@fontsource/fredoka/700.css';
-import '@fontsource/nunito/400.css';
-import '@fontsource/nunito/700.css';
-import '@fontsource/nunito/800.css';
-import '@fontsource/nunito/900.css';
 import './styles.css';
+import './ui/ink.css';
+import './ui/responsive.css';
 
 import App from './app.jsx';
 import { AppErrorBoundary } from './ui/app-error-boundary.jsx';

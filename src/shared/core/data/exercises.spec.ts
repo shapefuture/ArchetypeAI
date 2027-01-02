@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   EXERCISES, EXERCISE_TYPES, suggestExercise, chapterUnlocked, unlockedTypes,
-  hasBehavioralHook, SELECTOR_PRIORITY, depthCap, allowedDepth, containerReady, redAllowed,
+  hasBehavioralHook, SELECTOR_PRIORITY, STARTING_TYPES, startingSuggestion, exerciseAccess, depthCap, allowedDepth, containerReady, redAllowed,
   ladderRung, integrated, selectorMatches,
   type ChapterState,
 } from './exercises';
@@ -18,7 +18,7 @@ const all = (fill: number): AssessmentInput => {
 };
 
 const baseState: ChapterState = {
-  descentComplete: true, daysOfCheckIns: 0, partDialogueCompleted: false,
+  mapComplete: true, daysOfCheckIns: 0, partDialogueCompleted: false,
   synastryRun: false, therapistLinked: false,
 };
 
@@ -110,7 +110,7 @@ describe('practice path chapters (§3D.3)', () => {
     expect(unlockedTypes(solo)).not.toContain('exile_witness');
   });
   it('chapter gates follow the spec unlocks', () => {
-    expect(chapterUnlocked(1, { ...baseState, descentComplete: false })).toBe(false);
+    expect(chapterUnlocked(1, { ...baseState, mapComplete: false })).toBe(false);
     expect(chapterUnlocked(1, baseState)).toBe(true);
     expect(chapterUnlocked(2, { ...baseState, daysOfCheckIns: 6 })).toBe(false);
     expect(chapterUnlocked(2, { ...baseState, daysOfCheckIns: 7 })).toBe(true);
@@ -206,5 +206,60 @@ describe('gap fixes from the tenth critic pass', () => {
   it('a non-string if-then plan from a backup does not crash the ladder', () => {
     expect(ladderRung({ ifThen: 42 as unknown as string })).toBe(0);
     expect(ladderRung({ ifThen: { text: 'x' } as unknown as string, principleNamed: true })).toBe(1);
+  });
+});
+
+describe('the path after Parts map 2.0, without 147-item scores', () => {
+  const now = new Date(2026, 11, 31, 12);
+  const day = (n: number, arousal: number): CheckIn => ({ date: new Date(now.getTime() - n * 86_400_000).toISOString(), arousal } as CheckIn);
+  const suggest = (over: Partial<Parameters<typeof startingSuggestion>[0]> = {}) =>
+    startingSuggestion({ checkIns: [], now, needsSteadying: false, completed: [], ...over });
+  const container = { safePlaceBuilt: true, resourcesMobilized: true };
+
+  it('offers only gentle chapter 1 practices, one after another, and then nothing', () => {
+    const completed: string[] = [];
+    for (let i = 0; i < 100; i += 1) {
+      const next = suggest({ completed });
+      if (!next) break;
+      expect(next.type).toMatchObject({ gate: 'green', chapter: 1 });
+      expect(completed).not.toContain(next.exercise.id);
+      completed.push(next.exercise.id);
+    }
+    expect(completed).toHaveLength(EXERCISES.filter((e) => STARTING_TYPES.includes(e.type)).length);
+    expect(suggest({ completed })).toBeNull();
+  });
+
+  it('offers steadying when the answers, three shutdown days or three rough check-ins in a week ask for it', () => {
+    expect(suggest()!.type.id).not.toBe('regulation');
+    expect(suggest({ needsSteadying: true })!.type.id).toBe('regulation');
+    expect(suggest({ checkIns: [day(0, -2), day(1, -2), day(2, -2)] })!.type.id).toBe('regulation');
+    expect(suggest({ checkIns: [day(0, 1), day(2, -1), day(4, 2)] })!.type.id).toBe('regulation');
+    expect(suggest({ checkIns: [day(0, 1), day(2, -1), day(9, 2)] })!.type.id, 'older than a week').not.toBe('regulation');
+  });
+
+  it('repeats a finished steadying practice rather than offering nothing', () => {
+    const done = EXERCISES.map((e) => e.id);
+    expect(suggest({ needsSteadying: true, completed: done })!.type.id).toBe('regulation');
+  });
+
+  it('suggests at most once a day', () => {
+    expect(suggest({ lastSuggestedAt: new Date(now.getTime() - 23 * 3_600_000) })).toBeNull();
+    expect(suggest({ lastSuggestedAt: new Date(now.getTime() - 25 * 3_600_000) })).not.toBeNull();
+  });
+
+  it('opens green practices with any map, and never opens a yellow or red one without the scores they rest on', () => {
+    for (const { id, gate } of Object.values(EXERCISE_TYPES)) {
+      const access = exerciseAccess(id, true, null, container, true);
+      expect(access, id).toBe(gate === 'green' ? 'open' : gate === 'yellow' ? 'needs-full-map' : 'needs-safety-check');
+      expect(exerciseAccess(id, false, null, container, true), `${id} without a map`).not.toBe('open');
+    }
+  });
+
+  it('keeps the same safety gate for a person who has the scores', () => {
+    const strong = scoreProfile(all(4));
+    const low = scoreProfile(all(1));
+    expect(exerciseAccess('part_dialogue', true, low, container, false)).toBe('needs-safety-check');
+    expect(exerciseAccess('part_dialogue', true, strong, container, false)).toBe(selfServeGate('yellow', strong) === 'ok' ? 'open' : 'needs-safety-check');
+    expect(exerciseAccess('exile_witness', true, strong, container, false)).toBe('needs-safety-check');
   });
 });

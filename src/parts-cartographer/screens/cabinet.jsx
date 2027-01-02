@@ -1,13 +1,14 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useApp } from '../app.jsx';
 import { Character } from '../pal/Character.tsx';
-import { CustomizerLike } from './editor-kit.jsx';
-import { SEED_PARTS, FAMILY_LABELS, randomTraits, pid, SHAPES, withCharacterSeed } from '../pal/traits.ts';
-import { Crest, familyColor, Sheet, Confetti } from '../ui/ui.jsx';
+import { PartStage, StudioTabs } from './editor-kit.jsx';
+import { FAMILY_LABELS, randomTraits, pid } from '../pal/traits.ts';
+import { Crest, familyColor, Sheet, Seg } from '../ui/ui.jsx';
 import { t as tr, PART_COPY } from '../i18n/strings.ts';
 import { myAppointments, setAppointmentStatus, appointmentDisplayTime } from '../core/booking.ts';
 import { CLOUD_PART_LIMIT, loadCloudMapHistory, saveCloudMap } from '../core/cloud-storage.ts';
 import { usableParts } from '../core/usable-parts.ts';
+import { energyKnown, energyTension, energyText } from '../core/universe-controls.ts';
 import { archetypeOf, studioArchetypeFor } from '../core/clinical-profile-adapter.ts';
 import { checkAdminAccess } from '../core/admin.ts';
 import { prepareBackup, applyBackup } from '../core/backup';
@@ -27,6 +28,14 @@ import { MemoryPanel } from './memory-panel.jsx';
 import { SharedSupportPanel } from './shared-support.jsx';
 import { ReminderSettings } from './reminder-settings.jsx';
 import { PartVersionHistory } from './part-history.jsx';
+import { PartConnections } from './part-connections.jsx';
+import { PartsWheel } from '../ui/parts-wheel.jsx';
+import { glint, pair, saved } from '../alive/moments.ts';
+import { sfx } from '../alive/sound.ts';
+import { AliveFace, AlivePart } from '../ui/alive-part.jsx';
+import { WhyItLooksSo } from '../ui/why-looks.jsx';
+import { worldOf } from '../cosmos/who.ts';
+import { randomWorld } from '../cosmos/world.ts';
 
 /* ═══════════ Cabinet ═══════════ */
 export function Cabinet() {
@@ -35,6 +44,7 @@ export function Cabinet() {
   currentAccount.current = user?.uid;
   useEffect(() => () => { currentAccount.current = null; }, []);
   const [filter, setFilter] = useState('all');
+  const [view, setView] = useState('cards');
   const [cloudBusy, setCloudBusy] = useState(false);
   const [cloudHistory, setCloudHistory] = useState([]);
   const [cloudMessage, setCloudMessage] = useState('');
@@ -160,7 +170,8 @@ export function Cabinet() {
     go('assessment-results');
   };
 
-  const toggleStar = (id) => {
+  const toggleStar = (id, star) => {
+    if (!parts.find((p) => p.id === id)?.star) glint(star);
     setParts(parts.map((p) => (p.id === id ? { ...p, star: !p.star } : p)));
   };
 
@@ -181,14 +192,16 @@ export function Cabinet() {
     <div className="screen">
       <div className="scroll">
         <div className="row" style={{ paddingTop: 4 }}>
-          <button className="ibtn" onClick={() => go('intro')}>‹</button>
+          <button className="ibtn" aria-label={t('back')} onClick={() => go('intro')}>‹</button>
           <div className="grow">
             <div className="kicker">{t('cabinet')}</div>
-            <div className="h2">{t('cabinetTitle')}</div>
+            <h1 className="h2 page-title">{t('cabinetTitle')}</h1>
           </div>
-          <button className="ibtn" style={{ background: 'var(--yolk)', color: '#16161c', borderColor: '#e6bc00' }} onClick={addPart}>＋</button>
+          <button className="ibtn hot" aria-label={t('newPart')} onClick={addPart}>+</button>
         </div>
-        <p className="faint" style={{ fontSize: 12.5, fontWeight: 800, margin: '4px 2px 10px' }}>{t('cabinetSub')}</p>
+        <p className="faint" style={{ fontSize: 13, margin: '6px 2px 12px' }}>{t('cabinetSub')}</p>
+        <div className="cab-tools">
+        <Seg options={[{ v: 'cards', l: t('viewCards') }, { v: 'wheel', l: t('viewWheel') }]} value={view} onChange={setView} />
 
         {/* part-type dropdown (item 14) */}
         <div className="row mt8" style={{ gap: 8 }}>
@@ -203,19 +216,20 @@ export function Cabinet() {
           <span className="opt-k" style={{ background: 'var(--surface2)', fontSize: 18 }}>⚗️</span>
           <span className="grow" style={{ fontSize: 14.5 }}>{t('chemistry')}</span>
         </button>
+        </div>
 
-        <div className="part-grid mt16">
+        {view === 'wheel' && list.length > 0 ? <PartsWheel parts={list} onOpen={(id) => setSheet({ type: 'part', id })} /> : <div className="part-grid mt16">
           {list.map((p) => (
-            <div key={p.id} className="part-card" onClick={() => setSheet({ type: 'part', id: p.id })}>
-              <button className="star-btn pc-star" onClick={(e) => { e.stopPropagation(); toggleStar(p.id); }}
-                style={{ color: p.star ? 'var(--yolk)' : 'var(--text-faint)' }}>★</button>
+            <div key={p.id} className={`part-card t-${p.family}`} onClick={() => setSheet({ type: 'part', id: p.id })}>
+              <button className="star-btn pc-star" aria-label={`${t('pinPart')}: ${p.name}`} aria-pressed={Boolean(p.star)}
+                onClick={(e) => { e.stopPropagation(); toggleStar(p.id, e.currentTarget); }}><StarIcon on={p.star} /></button>
               <span className="pc-fam" style={{ background: familyColor(p.family) }}>
                 {FAMILY_LABELS[p.family].icon}
               </span>
-              <div className="pc-art"><Character traits={p.traits} lite showShadow={false} /></div>
+              <div className="pc-art"><AliveFace part={p} lite showShadow={false} /></div>
               <div className="pc-name">{p.name}</div>
               <div className="pc-role">{p.role}</div>
-              <div className="energy-strip"><i style={{ width: `${p.energy}%`, background: familyColor(p.family) }} /></div>
+              {energyKnown(p) ? <div className="energy-strip"><i style={{ width: `${p.energy}%`, background: familyColor(p.family) }} /></div> : null}
             </div>
           ))}
           {list.length === 0 && (
@@ -224,15 +238,16 @@ export function Cabinet() {
               <p className="sub mt8">{tr('sw17', lang)}</p>
             </div>
           )}
-        </div>
+        </div>}
 
+        <div className="panel-cols">
         <div className="card mt24">
           <div className="row">
             <div className="grow">
               <div className="kicker" style={{ color: 'var(--accent-text)' }}>📅 {t('appointments')}</div>
               <p className="sub mt6" style={{ fontSize: 12 }}>{t('myAppointmentsSub')}</p>
             </div>
-            <button className="btn small" onClick={() => setOverlay(user?.linked ? 'booking' : 'login')}>＋ {t('bookSession')}</button>
+            <button className="btn small" onClick={() => setOverlay(user?.linked ? 'booking' : 'login')}>+ {t('bookSession')}</button>
           </div>
           {appointmentsError && <p className="faint mt8" role="alert" style={{ color: 'var(--danger, #b54a4a)', fontSize: 12 }}>{appointmentsError}</p>}
           {appointmentsLoading ? <p className="faint mt12" role="status">{t('loading')}</p> : appointments.length === 0 ? (
@@ -288,16 +303,19 @@ export function Cabinet() {
         <ValidityPanel />
         <FeltRolesPanel />
         <PocketCardPanel />
-        <GrammarPanel />
         <SessionPrepPanel />
-        <SaveStatusPanel />
-        <DeviceEnvelopePanel />
-        <ExtensionsPanel />
         <SharedSupportPanel />
         <ReminderSettings />
+        <details className="more">
+          <summary>{t('aboutApp')}</summary>
+          <GrammarPanel />
+          <SaveStatusPanel />
+          <DeviceEnvelopePanel />
+          <ExtensionsPanel />
+        </details>
         {adminAccess && <EvaluationRubricPanel />}
         {adminAccess && (
-          <button className="card mt16 row" style={{ width: '100%', textAlign: 'left', borderColor: 'var(--accent)' }} onClick={() => setOverlay('admin')}>
+          <button className="card mt16 row" style={{ width: '100%', textAlign: 'left', borderColor: 'var(--outline)' }} onClick={() => setOverlay('admin')}>
             <span className="opt-k" style={{ background: 'var(--surface2)', fontSize: 18 }}>🛡️</span>
             <span className="grow">
               <span className="kicker" style={{ color: 'var(--accent-text)' }}>{t('adminTools')}</span>
@@ -306,12 +324,18 @@ export function Cabinet() {
             <span aria-hidden="true">›</span>
           </button>
         )}
+        </div>
       </div>
     </div>
   );
 }
 
-function sfxPop() { try { import('../pal/sfx.ts').then((m) => m.sfx.pop()); } catch { /* noop */ } }
+/* A drawn star: outlined when free, filled yellow when pinned, so it reads on every family tint. */
+function StarIcon({ on }) {
+  return <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 6 6.4.8-4.7 4.4 1.2 6.4L12 17.3l-5.7 3.1 1.2-6.4L2.8 9.6l6.4-.8z" fill={on ? '#FBE047' : 'var(--surface)'} stroke={on ? '#1A1A1A' : 'var(--text-faint)'} strokeWidth="1.8" strokeLinejoin="round" /></svg>;
+}
+
+const sfxPop = () => sfx.pop();
 
 /* ═══════════ Part sheet ═══════════ */
 export function PartSheet({ id }) {
@@ -321,27 +345,26 @@ export function PartSheet({ id }) {
   if (!p) return null;
   const save = () => {
     setParts(parts.map((x) => (x.id === p.id ? { ...p, role: v } : x)));
-    toast('✓ ' + t('save'));
+    toast('✓ ' + t('saveDone'));
   };
   return (
     <Sheet open onClose={() => setSheet(null)}>
-      <div className="row" style={{ alignItems: 'flex-start' }}>
-        <div style={{ width: 110, flex: '0 0 110px' }} className="animate-idle">
-          <Character traits={p.traits} />
-        </div>
-        <div className="grow" style={{ paddingTop: 8 }}>
-          <div className="kicker" style={{ color: familyColor(p.family) }}>
+      <div className={`alive-stage t-${p.family}`}><AlivePart part={p} /></div>
+      <div className="row mt16" style={{ alignItems: 'flex-start' }}>
+        <div className="grow">
+          <div className="kicker">
             {FAMILY_LABELS[p.family][lang]} · {p.since}
           </div>
           <div className="h2" style={{ fontSize: 24, marginTop: 3 }}>{p.name}</div>
-          <div className="row mt8" style={{ gap: 8 }}>
-            <Crest family={p.family} size={26} />
-            <div className="chip" style={{ fontSize: 12 }}>⚡ {p.energy}%</div>
-            <button className="star-btn" style={{ color: p.star ? 'var(--yolk)' : 'var(--text-faint)' }}
-              onClick={() => setParts(parts.map((x) => (x.id === p.id ? { ...p, star: !p.star } : x)))}>★</button>
-          </div>
         </div>
+        <button className="star-btn" aria-label={t('pinPart')} aria-pressed={Boolean(p.star)}
+          onClick={(e) => { if (!p.star) glint(e.currentTarget); setParts(parts.map((x) => (x.id === p.id ? { ...p, star: !p.star } : x))); }}><StarIcon on={p.star} /></button>
       </div>
+      <div className="row mt8" style={{ gap: 8 }}>
+        <Crest family={p.family} size={26} />
+        <div className="chip" style={{ fontSize: 12 }}>⚡ {energyText(p, lang)}</div>
+      </div>
+      <WhyItLooksSo part={p} />
 
       <div className="card flat mt16" style={{ background: 'var(--surface)' }}>
         <div className="kicker">{t('role')}</div>
@@ -359,14 +382,16 @@ export function PartSheet({ id }) {
           <div key={k} className="row" style={{ padding: '12px 4px', borderBottom: '1.5px solid var(--line)' }}>
             <span style={{ fontSize: 19 }}>{ico}</span>
             <div className="grow">
-              <div className="faint" style={{ fontSize: 10.5, fontWeight: 900, letterSpacing: '.14em', textTransform: 'uppercase' }}>{t(k)}</div>
-              <div style={{ fontWeight: 700, fontSize: 14.5, marginTop: 2 }}>{val}</div>
+              <div className="kicker">{t(k)}</div>
+              <div style={{ fontWeight: 600, fontSize: 15, marginTop: 2 }}>{val}</div>
             </div>
           </div>
         ))}
       </div>
 
       <div className="kicker mt16">{t('burden')} · {PART_COPY[p.family][lang]}</div>
+
+      <PartConnections part={p} />
 
       <div className="row mt16" style={{ gap: 10 }}>
         <button className="btn grow" onClick={() => setSheet({ type: 'editor', part: p })}>✎ {t('editPart')}</button>
@@ -386,47 +411,50 @@ function archetypeForFamily(part, family) {
 
 export function PartEditor({ part }) {
   const { t, lang, parts, setParts, setSheet, toast } = useApp();
-  // Freeze a legacy record's current seed on open, so editing one trait keeps the same sewn character.
-  const [draft, setDraft] = useState(() => ({ ...part, traits: withCharacterSeed(part.traits) }));
+  const [draft, setDraft] = useState(part);
+  // The character is saved with the part only once the person changes it. Until then it is the one the part's name gives it.
+  const world = worldOf(draft);
+  const dress = (next) => setDraft((d) => ({ ...d, traits: { ...d.traits, world: next } }));
   const nameId = useId();
   const familyId = useId();
   const patch = (p) => setDraft((d) => ({ ...d, ...p }));
+  // The looks before each shuffle, so a shuffle can always be taken back.
+  const [past, setPast] = useState([]);
+  const shuffle = () => {
+    setPast((looks) => [...looks, draft.traits]);
+    dress(randomWorld(draft.family));
+  };
+  const undo = () => { patch({ traits: past.at(-1) }); setPast((looks) => looks.slice(0, -1)); };
   const commit = () => {
     setParts(parts.map((x) => (x.id === draft.id ? draft : x)));
-    toast('✓ ' + t('save'));
+    toast('✓ ' + t('saveDone'));
     setSheet({ type: 'part', id: draft.id });
   };
   return (
     <Sheet open title={t('editPart')} onClose={() => setSheet(null)}>
-      <div className="row">
-        <div style={{ width: 120, flex: '0 0 120px' }} className="animate-idle">
-          <Character traits={draft.traits} />
+      <PartStage part={draft} onShuffle={shuffle} onUndo={past.length ? undo : null} />
+      <div className="row mt16 studio-who">
+        <div className="field grow"><label htmlFor={nameId}>{t('nameLabel')}</label>
+          <input id={nameId} value={draft.name} onChange={(e) => patch({ name: e.target.value })} />
         </div>
-        <div className="grow">
-          <div className="field"><label htmlFor={nameId}>{t('nameLabel')}</label>
-            <input id={nameId} value={draft.name} onChange={(e) => patch({ name: e.target.value })} />
-          </div>
-          <div className="field"><label htmlFor={familyId}>{t('familyLabel')}</label>
-            {/* A family moves the part to its archetype cluster and node size, so the map and the cluster filter agree. */}
-            <select id={familyId} className="drop" value={draft.family}
-              onChange={(e) => patch({ family: e.target.value, traits: { ...draft.traits, color: familyColor(e.target.value) }, archetype: archetypeForFamily(draft, e.target.value) })}>
-              {['manager', 'firefighter', 'exile', 'resource'].map((f) => (
-                <option key={f} value={f}>{FAMILY_LABELS[f].icon} {FAMILY_LABELS[f][lang]}</option>
-              ))}
-            </select>
-          </div>
+        <div className="field grow"><label htmlFor={familyId}>{t('familyLabel')}</label>
+          {/* A family moves the part to its archetype cluster and node size, so the map and the cluster filter agree. */}
+          <select id={familyId} className="drop" value={draft.family}
+            onChange={(e) => patch({ family: e.target.value, archetype: archetypeForFamily(draft, e.target.value) })}>
+            {['manager', 'firefighter', 'exile', 'resource'].map((f) => (
+              <option key={f} value={f}>{FAMILY_LABELS[f].icon} {FAMILY_LABELS[f][lang]}</option>
+            ))}
+          </select>
         </div>
       </div>
 
-      <div className="mt16">
-        <CustomizerLike traits={draft.traits} onChange={(tr2) => patch({ traits: { ...draft.traits, ...tr2 } })} />
-      </div>
+      <div className="studio-look"><StudioTabs part={draft} world={world} onChange={dress} /></div>
 
-      <PartVersionHistory partId={draft.id} text={draft.name} lang={lang} onRestore={(text) => patch({ name: text })} />
+      <div className="studio-history"><PartVersionHistory partId={draft.id} text={draft.name} lang={lang} onRestore={(text) => patch({ name: text })} /></div>
 
-      <div className="row mt16" style={{ gap: 10 }}>
+      <div className="row studio-foot">
         <button className="btn ghost grow" onClick={() => setSheet(null)}>{t('cancel')}</button>
-        <button className="btn primary grow" onClick={commit}>{t('save')}</button>
+        <button className="btn primary grow" onClick={(event) => { saved(event.currentTarget); commit(); }}>{t('save')}</button>
       </div>
     </Sheet>
   );
@@ -438,6 +466,13 @@ export function Chemistry({ from }) {
   const [sel, setSel] = useState(() => (from && parts.some((x) => x.id === from) ? [from] : []));
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
+  const outcome = useRef(null);
+  // The result opens under a long list, so it is brought into view before the two parts meet.
+  useEffect(() => {
+    if (!result) return;
+    outcome.current?.scrollIntoView?.({ block: 'center' });
+    pair(outcome.current?.querySelector('.pair') ?? outcome.current, (result.tension ?? 0) <= 60);
+  }, [result]);
 
   const toggle = (id) => {
     setResult(null);
@@ -449,10 +484,11 @@ export function Chemistry({ from }) {
     setBusy(true);
     setTimeout(() => {
       const [a, b] = sel.map((id) => parts.find((p) => p.id === id));
-      const tension = Math.round(((a.energy + b.energy) / 2) * (a.family === b.family ? 0.7 : 1.15));
+      // Unknown, not a default, when either part has no energy (G39): no percentage, no bar, and neutral advice.
+      const tension = energyTension(a, b);
       const sameFam = a.family === b.family;
       setResult({
-        tension: Math.min(97, tension + 8),
+        tension: tension === null ? null : Math.min(97, tension + 8),
         label: sameFam
           ? (lang === 'ru' ? `Однородный альянс: ${FAMILY_LABELS[a.family][lang]}` : `Same-family alliance: ${FAMILY_LABELS[a.family][lang]}`)
           : (tr('sw18', lang)),
@@ -463,12 +499,11 @@ export function Chemistry({ from }) {
           : (sameFam
               ? `${a.name} and ${b.name} run the same shift — they amplify each other's ${a.family === 'manager' ? 'planning' : a.family === 'firefighter' ? 'rescue' : a.family === 'exile' ? 'longing' : 'calm'}. One signal is enough to trigger both.`
               : `${a.name} (${FAMILY_LABELS[a.family][lang]}) counters ${b.name} (${FAMILY_LABELS[b.family][lang]}). The pair is a regulation loop: when one rises, the other's job is to lower the volume. Thank both.`),
-        advice: tension > 60
+        advice: tension === null ? tr('chemistryUnknown', lang) : tension > 60
           ? (tr('sw19', lang))
           : (tr('sw20', lang)),
       });
       setBusy(false);
-      try { import('../pal/sfx.ts').then((m) => m.sfx.boing()); } catch { /* */ }
     }, 700);
   };
 
@@ -479,10 +514,10 @@ export function Chemistry({ from }) {
         {parts.map((p) => {
           const on = sel.includes(p.id);
           return (
-            <button key={p.id} className="part-card" style={on ? { borderColor: 'var(--accent)', boxShadow: '0 6px 0 #8a6d0088' } : undefined}
+            <button key={p.id} className={`part-card t-${p.family} ${on ? 'on' : ''}`} aria-pressed={on}
               onClick={() => toggle(p.id)}>
-              <div className="pc-art" style={{ height: 74 }}>
-                <Character traits={p.traits} lite showShadow={false} />
+              <div className="pc-art small">
+                <Character part={p} lite showShadow={false} />
               </div>
               <div className="pc-name" style={{ fontSize: 13.5 }}>{on ? '✓ ' : ''}{p.name}</div>
             </button>
@@ -495,15 +530,18 @@ export function Chemistry({ from }) {
       </button>
 
       {result && (
-        <div className="card mt16" style={{ borderColor: 'var(--accent)', animation: 'screen-in .35s' }}>
+        <div className="card frame mt16" ref={outcome}>
+          <div className="pair" aria-hidden="true">
+            {sel.map((id) => parts.find((p) => p.id === id)).filter(Boolean).map((p) => <span key={p.id} className={`t-${p.family}`}><Character part={p} lite showShadow={false} /></span>)}
+          </div>
           <div className="row">
             <div className="grow">
               <div className="kicker" style={{ color: 'var(--accent-text)' }}>{t('chemistryOut')}</div>
               <div className="h2" style={{ fontSize: 18, marginTop: 4 }}>{result.label}</div>
             </div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 30 }}>{result.tension}%</div>
+            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 30 }}>{result.tension === null ? (lang === 'ru' ? 'неизвестно' : 'unknown') : `${result.tension}%`}</div>
           </div>
-          <div className="bar y mt8"><i style={{ width: `${result.tension}%` }} /></div>
+          {result.tension !== null ? <div className="bar y mt8"><i style={{ width: `${result.tension}%` }} /></div> : null}
           <p className="sub mt12">{result.body}</p>
           <p style={{ fontWeight: 900, color: 'var(--accent-text)', marginTop: 8, fontSize: 14 }}>→ {result.advice}</p>
         </div>

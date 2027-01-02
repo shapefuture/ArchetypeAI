@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { feeling } from '../alive/moments.ts';
 import { useApp } from '../app.jsx';
 import { Confetti } from '../ui/ui.jsx';
 import { clinicalPartName } from '../core/clinical-display.ts';
@@ -58,6 +59,11 @@ function lapseToday(history, now) {
       && (now.getTime() - new Date(checkIn.date).getTime()) / 86400000 <= 1;
   });
 }
+
+/* From frozen flat to jagged: each wave repeats every 32 units, so it can run without a seam. */
+/* How each answer is met (alive/moments.ts): from frozen to overflowing. */
+const FEELINGS = ['numb', 'tired', 'calm', 'anxiety', 'anger'];
+const WAVES = ['M0 12H96', 'M0 14q8-5 16 0t16 0 16 0 16 0 16 0 16 0', 'M0 12q8-14 16 0t16 0 16 0 16 0 16 0 16 0', 'M0 12q4-20 8 0t8 0 8 0 8 0 8 0 8 0 8 0 8 0 8 0 8 0 8 0 8 0', 'M0 14l4-11 4 18 4-16 4 13 4-15 4 17 4-13 4 7 4-11 4 18 4-16 4 13 4-15 4 17 4-13 4 7 4-11 4 18 4-16 4 13 4-15 4 17 4-13 4 7'];
 
 export function CheckIn() {
   const { t, lang, setOverlay, toast, profile } = useApp();
@@ -243,7 +249,7 @@ export function CheckIn() {
       </div>
       <div className="ov-body">
         {dueVerdict ? (
-          <div className="card" style={{ borderColor: 'var(--accent)' }}>
+          <div className="card" style={{ borderColor: 'var(--outline)' }}>
             <div className="kicker">{ui.resurfaceTitle}</div>
             <blockquote className="h2 mt12" style={{ fontSize: 18, lineHeight: 1.5 }}>“{dueVerdict.text}”</blockquote>
             <p className="sub mt12">{ui.resurfaceTitle}</p>
@@ -258,10 +264,11 @@ export function CheckIn() {
             <div className="h2">{ui.where}</div>
             <div className="col mt16" style={{ gap: 8 }}>
               {ui.arousal.map((label, index) => (
-                <button key={label} className={`btn block ${index === 2 ? 'primary' : ''}`} onClick={() => {
+                <button key={label} className={`btn block mood ${index === 2 ? 'primary' : ''}`} onClick={(event) => {
+                  feeling(event.currentTarget, FEELINGS[index]);
                   setArousal(index);
                   setStage('event');
-                }}>{label}</button>
+                }}><svg viewBox="0 0 64 24" width="64" height="24" aria-hidden="true"><path d={WAVES[index]} /></svg>{label}</button>
               ))}
             </div>
             <p className="faint mt12" style={{ fontSize: 11 }}>{history.length} · {t('checkin')}</p>
@@ -318,7 +325,7 @@ export function CheckIn() {
             {jitaiCard && !jitaiAcknowledged && (() => {
               const copy = selectedJitaiCopy();
               return (
-                <div className="card mt16" style={{ borderColor: 'var(--accent)', textAlign: 'left', width: '100%' }}>
+                <div className="card mt16" style={{ borderColor: 'var(--outline)', textAlign: 'left', width: '100%' }}>
                   <div className="kicker" style={{ color: 'var(--accent-text)' }}>{copy.title}</div>
                   <p className="sub mt8">{copy.body}</p>
                   {jitaiCard.id === 'dual_bound_charter' && (

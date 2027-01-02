@@ -26,6 +26,10 @@ import { ScoredProfileSynastryDetails } from './screens/scored-profile-synastry-
 import { EmailVerifyNotice } from './ui/email-verify-notice.jsx';
 import { authErrorKey } from './core/auth-errors.ts';
 import { sendPasswordReset } from './core/auth.service.ts';
+import { readJournal } from './core/journal.ts';
+import { JournalChart } from './ui/journal-chart.jsx';
+import { puff, saved } from './alive/moments.ts';
+import synastryArt from './assets/synastry-sun-moon.webp';
 
 const ovHead = (title, onClose, extra) => (
   <div className="ov-head">
@@ -172,7 +176,7 @@ export function InstallPrompt({ deferred, onClose }) {
   const showGuide = isIOS || !canNative;
   return (
     <div className="overlay center">
-      <div className="card" style={{ textAlign: 'center', borderColor: 'var(--yolk)' }}>
+      <div className="card" style={{ textAlign: 'center', borderColor: 'var(--edge)' }}>
         <div style={{ fontSize: 46 }} className="animate-float">📲</div>
         <div className="h2 mt12">{t('installT')}</div>
         <p className="sub mt8">{showGuide ? t('instIosSub') : t('installB')}</p>
@@ -499,7 +503,7 @@ export function SynastryOv() {
   return (
     <div className="overlay">
       {ovHead('💞 ' + t('synastry'), () => setOverlay(null))}
-      <div style={{ padding: '0 20px 6px' }}>
+      <div className="ov-tabs">
         <Seg value={tab} onChange={setTab} options={[
           { v: 'gen', l: t('generateCode') },
           { v: 'paste', l: t('pasteCode') },
@@ -509,8 +513,8 @@ export function SynastryOv() {
       </div>
       <div className="ov-body">
         {tab === 'gen' && (
-          <div className="center" style={{ paddingTop: 18 }}>
-            <Crest family="exile" size={70} />
+          <div className="center" style={{ paddingTop: 8 }}>
+            <img className="synastry-art" src={synastryArt} alt="" width="752" height="480" decoding="async" />
             <p className="sub mt12">{tr('sw3', lang)}</p>
             {legacyResponses && <label className="field mt12">{lang === 'ru' ? 'Что передать для сравнения' : 'Assessment to compare'}<select value={shareKind} onChange={(event) => { setShareKind(event.target.value); setShareConfirmed(false); }}>{profile && <option value="map">{lang === 'ru' ? 'Карта — только итоговые показатели' : 'Map — aggregate scores only'}</option>}<option value="legacy64">{lang === 'ru' ? 'Тест отношений — 64 ответа' : 'Relational assessment — 64 answers'}</option></select></label>}
             <p className="sub mt12" style={{ fontSize: 12.5, textAlign: 'left' }}>{shareKind === 'legacy64' ? (lang === 'ru' ? 'Этот код передаёт все 64 ответа в облако для сравнения. Любой вошедший пользователь с кодом сможет их прочитать до отзыва кода. Создавайте его только с этим согласием.' : 'This code uploads all 64 answers for comparison. Any signed-in person holding it can read them until you revoke it. Create it only if you agree to share those answers.') : t('shareCodeConsent')}</p>
@@ -523,7 +527,7 @@ export function SynastryOv() {
               </label>
             )}
             {issuedCodes.map((entry) => (
-              <div key={entry.c} className="card mt16" style={{ borderColor: 'var(--accent)', width: '100%', textAlign: 'left' }}>
+              <div key={entry.c} className="card mt16" style={{ borderColor: 'var(--outline)', width: '100%', textAlign: 'left' }}>
                 <div className="kicker" style={{ color: 'var(--accent-text)' }}>{t('myCode')}</div>
                 <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, letterSpacing: '.14em', marginTop: 6, overflowWrap: 'anywhere' }}>{entry.c}</div>
                 <div className="faint mt4" style={{ fontSize: 11 }}>{new Date(entry.at).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US')}</div>
@@ -596,7 +600,7 @@ export function SynastryOv() {
 
         {savedError && tab === 'up' && <p className="sub mt12" role="alert">{savedError}</p>}
         {result && (
-          <div className="card mt16" style={{ borderColor: 'var(--accent)', animation: 'screen-in .3s' }}>
+          <div className="card mt16" style={{ borderColor: 'var(--outline)', animation: 'screen-in .3s' }}>
             <div className="kicker" style={{ color: 'var(--accent-text)' }}>{t('reportTitle')}</div>
             <div className="h2" style={{ fontSize: 20, marginTop: 6 }}>
               {result.bond[lang === 'ru' ? 'ru' : 'en']}
@@ -1214,7 +1218,7 @@ export function Therapist() {
       await syncPublicProfile(user).catch((err) => console.warn('Directory entry not published yet', err));
       setZoneNeedsConfirm(false);
       try { localStorage.setItem('ifs.avail', JSON.stringify(avail)); } catch { /* */ }
-      toast('✓ ' + t('save'));
+      toast('✓ ' + t('saveDone'));
     } catch (err) {
       console.error('Therapist availability save failed', err);
       setAvailabilityError(t('therapistSaveFailed'));
@@ -1228,7 +1232,7 @@ export function Therapist() {
       {ovHead('🧑‍⚕️ ' + t('therapist'), () => setOverlay(null))}
       <div className="ov-body">
         {!attested ? (
-          <div className="card mt8" style={{ borderColor: 'var(--accent)' }}>
+          <div className="card mt8" style={{ borderColor: 'var(--outline)' }}>
             <div className="kicker" style={{ color: 'var(--accent-text)' }}>🪪 {t('attest')}</div>
             <p className="sub mt8">
               {tr('attestB1', lang)}
@@ -1465,7 +1469,7 @@ export function MapGate() {
   const { t, lang, setOverlay, go, setUniReady } = useApp();
   return (
     <div className="overlay center">
-      <div className="card" style={{ textAlign: 'center', borderColor: 'var(--accent)' }}>
+      <div className="card" style={{ textAlign: 'center', borderColor: 'var(--outline)' }}>
         <div style={{ fontSize: 44 }} className="animate-float">🗺</div>
         <div className="h2 mt12">{t('mapGateT')}</div>
         <p className="sub mt8">{t('mapGateB')}</p>
@@ -1571,15 +1575,7 @@ export function Journal() {
   const { t, lang, setOverlay, toast } = useApp();
   // Each label names its field, so screen readers announce what to write.
   const fieldId = useId();
-  // Read the stored journal each time: a value of the wrong shape is ignored,
-  // and a save in another tab is never overwritten by this tab's older copy.
-  const readJournal = () => {
-    try {
-      const stored = JSON.parse(localStorage.getItem('ifs.journal') ?? '[]');
-      return Array.isArray(stored) ? stored.filter((entry) => entry && typeof entry === 'object' && typeof entry.what === 'string'
-        && typeof entry.kind === 'string' && ['where', 'part', 'note'].every((field) => entry[field] === undefined || entry[field] === null || typeof entry[field] === 'string')) : [];
-    } catch { return []; }
-  };
+  // The stored journal is read again for each change, so a save in another tab is never overwritten by this tab's older copy.
   const [entries, setEntries] = useState(readJournal);
   useEffect(() => {
     const onStorage = (event) => { if (event.key === 'ifs.journal') setEntries(readJournal()); };
@@ -1600,16 +1596,17 @@ export function Journal() {
     setEntries(next);
     return true;
   };
-  const save = () => {
+  const save = (event) => {
     if (!what.trim()) { toast('⚠ ' + t('jWhat')); return; }
     const e = { id: Date.now(), at: Date.now(), kind, what: what.trim(), where: where.trim(), part: part.trim(), note: note.trim() };
     // A save that did not fit keeps the draft so nothing typed is lost.
     if (!persist([e, ...readJournal()])) return;
+    saved(event.currentTarget, kind === 'jPattern' || kind === 'jInsight' ? 'bright' : 'soft');
     setWhat(''); setWhere(''); setPart(''); setNote('');
-    try { import('./pal/sfx.ts').then((m) => m.sfx.pop()).catch(() => {}); } catch { /* */ }
     toast('✓ ' + t('savedLocally'));
   };
-  const del = (id) => persist(readJournal().filter((x) => x.id !== id));
+  const del = (id, event) => { puff(event.currentTarget); persist(readJournal().filter((x) => x.id !== id)); };
+  const opened = useRef(Date.now()); // entries written since then arrive with a spring
 
   return (
     <div className="overlay">
@@ -1617,13 +1614,15 @@ export function Journal() {
       <div className="ov-body">
         <p className="sub">{t('journalSub')}</p>
 
+        <div className="two-sides mt12">
+        <div>
         {/* IFS how-to */}
         <div className="card flat mt12">
           <div className="kicker" style={{ color: 'var(--accent-text)' }}>{t('journalHow')}</div>
           <ol style={{ margin: '10px 0 0', paddingLeft: 20, display: 'grid', gap: 7 }}>
-            {['jStep1', 'jStep2', 'jStep3', 'jStep4'].map((k, i) => (
-              <li key={k} style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--text-dim)' }}>
-                <b style={{ color: 'var(--text)' }}>{i + 1}.</b> {t(k)}
+            {['jStep1', 'jStep2', 'jStep3', 'jStep4'].map((k) => (
+              <li key={k} style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-dim)' }}>
+                {t(k)}
               </li>
             ))}
           </ol>
@@ -1656,11 +1655,15 @@ export function Journal() {
         </div>
         <button className="btn primary block mt12" onClick={save}>✎ {t('jSave')}</button>
 
+        </div>
+        <div>
+        {entries.length > 0 && <JournalChart entries={entries} />}
+
         {/* saved trailheads */}
         <div className="kicker mt24">{t('journalT')} · {entries.length}</div>
         {entries.length === 0 && <p className="sub mt8">{t('jEmpty')}</p>}
         {entries.map((e) => (
-          <div key={e.id} className="card flat mt10" style={{ padding: 13 }}>
+          <div key={e.id} className={`card flat mt10 ${e.id > opened.current ? 'entry-new' : ''}`} style={{ padding: 13 }}>
             <div className="row" style={{ alignItems: 'flex-start' }}>
               <div className="grow">
                 <div className="kicker" style={{ color: 'var(--accent-text)', fontSize: 10 }}>
@@ -1672,10 +1675,12 @@ export function Journal() {
                 {e.note && <div className="faint" style={{ fontSize: 12.5, fontWeight: 700, marginTop: 2 }}>✎ {e.note}</div>}
               </div>
               <button className="ibtn" style={{ width: 32, height: 32, fontSize: 14 }} aria-label={t('delete')}
-                onClick={() => del(e.id)}>🗑</button>
+                onClick={(event) => del(e.id, event)}>🗑</button>
             </div>
           </div>
         ))}
+        </div>
+        </div>
         <div style={{ height: 20 }} />
       </div>
     </div>
@@ -1875,7 +1880,7 @@ export function Share() {
               </button>
               {linkError && <p className="faint mt8" role="alert" style={{ color: 'var(--danger, #b54a4a)', fontSize: 12 }}>{linkError}</p>}
               {therapistCode && (
-                <div className="card mt12" style={{ borderColor: 'var(--accent)' }}>
+                <div className="card mt12" style={{ borderColor: 'var(--outline)' }}>
                   <div className="kicker">{t('therapistShareCode')}</div>
                   <div className="row mt8" style={{ gap: 8 }}>
                     <code className="grow" style={{ fontSize: 18, fontWeight: 900, letterSpacing: '.16em', overflowWrap: 'anywhere' }}>{therapistCode}</code>

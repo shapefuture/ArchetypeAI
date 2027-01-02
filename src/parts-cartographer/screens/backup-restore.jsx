@@ -11,6 +11,7 @@ export function BackupRestore() {
   const { lang, t, parts, toast, setOverlay } = useApp();
   const ui = COPY[lang];
   const [backup, setBackup] = useState(null);
+  const [fileName, setFileName] = useState('');
   const [mode, setMode] = useState('merge');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -19,6 +20,7 @@ export function BackupRestore() {
   const choose = async (event) => {
     const version = ++generation.current;
     const file = event.target.files?.[0];
+    setFileName(file?.name ?? '');
     setBackup(null);
     setError('');
     if (!file) { setBusy(false); return; }
@@ -31,7 +33,7 @@ export function BackupRestore() {
     finally { if (version === generation.current) setBusy(false); }
   };
   return <div className="overlay"><header className="ov-head"><h1 className="grow h2">{t('restore')}</h1><button className="ibtn" aria-label={t('close')} onClick={() => setOverlay(null)}>✕</button></header><div className="ov-body">
-    <p className="sub">{ui.privacy}</p><label className="field mt16">{ui.choose}<input type="file" accept="application/json,.json" onChange={choose} /></label>
+    <p className="sub">{ui.privacy}</p><label className="filepick mt16"><span className="btn primary">{t('chooseFile')}</span><span className="grow sub">{fileName || ui.choose}</span><input type="file" aria-label={ui.choose} accept="application/json,.json" onChange={choose} /></label>
     {busy && <p role="status">{ui.busy}</p>}{error && <p className="sub mt12" role="alert">{error}</p>}
     {backup && <div className="card mt16"><h2 className="h2">{ui.preview}</h2><p className="sub mt8">{ui.source}: {backup.source === 'angular-descent147' ? (lang === 'ru' ? 'Карта 147 ответов' : '147-answer map') : backup.source === 'angular-assessment64' ? (lang === 'ru' ? 'Тест отношений' : 'Relational assessment') : 'Innerverse'} · {ui.records}: {Object.keys(backup.entries).length}</p>
       <p className="sub mt8">{Object.keys(backup.entries).map((key) => key === 'ifs.parts' ? t('parts') : key === 'ifs.profile' ? t('report') : key === 'INNERVERSE_FUTURE_SELF_V1' ? lang === 'ru' ? 'Будущее «я»' : 'Future Self' : key.includes('HISTORY') || key.includes('history') ? t('history') : key.includes('ASSESSMENT') || key.includes('DESCENT') || key.includes('PROFILE') ? t('assessment') : t('restore')).filter((label, index, all) => all.indexOf(label) === index).join(' · ')}</p>

@@ -347,6 +347,18 @@ test('on the 3D map everybody is there, and a tap opens the one that was touched
   await expect(page.locator('.sheet .alive')).toBeVisible();
 });
 
+test('with a graphics chip a part has its full fur, and every shader of it compiles', async ({ page }) => {
+  const broken = [];
+  page.on('console', (message) => { if (/WebGLProgram|shader/i.test(message.text())) broken.push(message.text()); });
+  await page.addInitScript(() => { const real = WebGL2RenderingContext.prototype.getParameter; WebGL2RenderingContext.prototype.getParameter = function getParameter(name) { return name === 37446 ? 'A graphics chip' : real.call(this, name); }; });
+  await open(page);
+  await cabinet(page);
+  const first = page.locator('.part-card img').first(); // without a real chip a picture takes this browser long, so one is enough
+  await expect(first).toBeVisible({ timeout: 100_000 });
+  await expect(first).toHaveAttribute('src', /^data:image\/webp/);
+  expect(broken).toEqual([]);
+});
+
 test('the cards\' pictures are made once, and are there at once on the next visit', async ({ page }) => {
   await page.addInitScript(() => {
     const real = HTMLCanvasElement.prototype.getContext; window.surfaces = 0;

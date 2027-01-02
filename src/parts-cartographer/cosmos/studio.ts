@@ -55,7 +55,7 @@ const darkrooms = new Map<string, Dark>(); let shade: THREE.WebGLRenderTarget | 
 function darkroom(w: number, h: number, samples: number): Dark {
   const key = `${w}x${h}x${samples}`; const kept = darkrooms.get(key); if (kept) return kept;
   if (darkrooms.size > 3) { const [oldest, room] = darkrooms.entries().next().value!; room.one.dispose(); room.sum.dispose(); darkrooms.delete(oldest); }
-  const fine = isWeak() ? 512 : 1024; shade ??= new THREE.WebGLRenderTarget(fine, fine, { depthTexture: new THREE.DepthTexture(fine, fine, THREE.UnsignedIntType) }); lamp ??= new THREE.OrthographicCamera(-1.85, 1.85, 1.85, -1.85, 1, 9);
+  shade ??= new THREE.WebGLRenderTarget(1024, 1024, { depthTexture: new THREE.DepthTexture(1024, 1024, THREE.UnsignedIntType) }); lamp ??= new THREE.OrthographicCamera(-1.85, 1.85, 1.85, -1.85, 1, 9);
   const own = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
   const room = { shade, lamp, one: new THREE.WebGLRenderTarget(w, h, { ...own, samples }), sum: new THREE.WebGLRenderTarget(w, h, { ...own, depthBuffer: false }) }; darkrooms.set(key, room); return room;
 }
@@ -63,8 +63,8 @@ function darkroom(w: number, h: number, samples: number): Dark {
 function forget(): void { studio = null; darkrooms.clear(); shade = null; }
 const LAMP = new THREE.Vector3(-0.465, 0.67, 0.578).normalize();
 const halton = (i: number, b: number) => { let f = 1; let r = 0; for (let n = i; n > 0; n = Math.floor(n / b)) { f /= b; r += f * (n % b); } return r; };
-/** Draws some characters onto a canvas. `turn` 0 is a picture in one go; from 1 on each turn is one more exposure of the same still picture. `still`: one go, but with all its shadows, for a device without a graphics chip. */
-export function paint(canvas: HTMLCanvasElement, beings: Being[], frame: Frame, turn = 0, show = true, still = false): void {
+/** Draws some characters onto a canvas. `turn` 0 is a picture in one go; from 1 on each turn is one more exposure of the same still picture. */
+export function paint(canvas: HTMLCanvasElement, beings: Being[], frame: Frame, turn = 0, show = true): void {
   const g = canvas.getContext('2d'); const { width: w, height: h } = canvas;
   if (!g || !w || !h) return;
   const { renderer, scene, camera } = open(); const sheet = renderer.domElement; const d = darkroom(w, h, 4);
@@ -79,7 +79,7 @@ export function paint(canvas: HTMLCanvasElement, beings: Being[], frame: Frame, 
   LAMPS.exposing.value = !turn ? 0 : lampTurn ? 1 : 2; LAMPS.turnNo.value = turn;
   for (const being of beings) scene.add(being.group);
   const from = beam.clone().transformDirection(camera.matrixWorld); d.lamp.position.copy(from).multiplyScalar(5).add(new THREE.Vector3(0, middle, 0)); d.lamp.lookAt(0, middle, 0); d.lamp.updateMatrixWorld(); d.lamp.updateProjectionMatrix();
-  const plain = !turn && !still && isWeak(); // without a graphics chip, no shadows while it moves
+  const plain = isWeak(); // without a graphics chip, no shadows
   renderer.setScissorTest(false); LAMPS.shadowMap.value = clear;
   if (!plain) { renderer.setRenderTarget(d.shade); renderer.clear(); for (const being of beings) being.shading(true); renderer.render(scene, d.lamp); for (const being of beings) being.shading(false); LAMPS.shadowMap.value = d.shade.depthTexture; }
   LAMPS.shadowAt.value.multiplyMatrices(d.lamp.projectionMatrix, d.lamp.matrixWorldInverse).multiply(camera.matrixWorld);
@@ -110,14 +110,14 @@ let exposures = 20;
 const frameLater = () => new Promise<void>((resolve) => { if (document.hidden) setTimeout(resolve, 0); else requestAnimationFrame(() => resolve()); });
 async function take(world: World, glow: number, pose: Pose, close: boolean, again = true): Promise<string> {
   try {
-    canvas ??= Object.assign(document.createElement('canvas'), CARD); sitter ??= new Being('card'); const [paper, model] = [canvas, sitter];
+    canvas ??= Object.assign(document.createElement('canvas'), CARD); sitter ??= new Being('card', !isWeak()); const [paper, model] = [canvas, sitter];
     const weak = isWeak(); const frame = close ? PORTRAIT : WHOLE;
-    model.set(lookOf(world, glow, pose), { turn: -0.1, roll: tiltOf(world), blink: pose === 'blink' ? 1 : 0 } satisfies Bearing, weak ? 0 : 1);
-    if (weak) paint(paper, [model], frame, 0, true, true);
+    model.set(lookOf(world, glow, pose), { turn: -0.1, roll: tiltOf(world), blink: pose === 'blink' ? 1 : 0 } satisfies Bearing, weak ? 0.6 : 1);
+    if (weak) paint(paper, [model], frame);
     else {
-      const from = performance.now(); const all = exposures;
-      for (let turn = 1; turn <= all; turn += 1) { paint(paper, [model], frame, turn, turn === all); if (turn % 2 === 0 && turn < all) await frameLater(); } // two in a frame, so the page stays quick
-      if ((performance.now() - from) / all > 20) exposures = Math.max(6, all - 6);
+      const from = performance.now(); let all = exposures;
+      for (let turn = 1; turn <= all; turn += 1) { paint(paper, [model], frame, turn, turn === all); if (turn % 2 === 0 && turn < all) await frameLater(); if (turn === 6 && (performance.now() - from) / turn > 60) all = 8; } // two in a frame, so the page stays quick
+      if ((performance.now() - from) / all > 20) exposures = Math.max(8, Math.min(all, exposures - 6));
     }
     return paper.toDataURL('image/webp', 0.92);
   } catch {

@@ -57,15 +57,17 @@ export class Being {
   private hair: Layers;
   /** What its own movement and a hand do to its fur. */
   readonly fur = { touch: new THREE.Vector4(0, 0, 2, 0) };
-  constructor(private detail: Detail) {
+  /** `furry`: with separate hairs. Without a graphics chip they take seconds to prepare, and layers of wool stand in for them. */
+  constructor(private detail: Detail, private furry = true) {
     const u: Record<string, THREE.IUniform> = this.uniforms = { ...LAMPS, pose: { value: new THREE.Vector2(1, 0) } };
     for (const name of [...Object.values(KIND_UNIFORM), ...FACE_KEYS.map((k) => `f_${k}`), 'glow', 'open', 'blink', 'badge', 'foot', 'pWaves', 'pCraters', 'pStripes']) u[name] = { value: 0 };
     for (const name of ['wool', 'shade', 'tipA', 'tipB', 'yarn']) u[name] = { value: new THREE.Vector3() };
     const d = DETAIL[detail];
-    this.cloths = [this.layers(sphere(d.body), d.wool, BODY_VERTEX, BODY_FRAGMENT, 0), this.layers(sphere(d.cloth), d.nap, BODY_VERTEX, BODY_FRAGMENT, 1), this.layers(sphere(d.cloth), d.nap, BODY_VERTEX, BODY_FRAGMENT, 2)];
+    this.cloths = [this.layers(sphere(d.body), furry ? d.wool : d.wool * 2 + 1, BODY_VERTEX, BODY_FRAGMENT, 0), this.layers(sphere(d.cloth), d.nap, BODY_VERTEX, BODY_FRAGMENT, 1), this.layers(sphere(d.cloth), d.nap, BODY_VERTEX, BODY_FRAGMENT, 2)];
     const own = coat(d.hairs, detail === 'close' ? 5 : detail === 'card' ? 4 : 3); const g = new THREE.InstancedBufferGeometry(); g.index = own.index; g.setAttribute('position', own.getAttribute('position')); g.setAttribute('root', own.getAttribute('root')); g.instanceCount = own.instanceCount;
-    Object.assign(u, { net: { value: calm.picture }, touch: { value: this.fur.touch }, furLong: { value: 0.14 }, curlWide: { value: 0 }, curlTurns: { value: 0 }, tufts: { value: 0 }, lift: { value: 0.66 }, comb: { value: 0.78 }, furWide: { value: 0 }, scarfOn: { value: 0 }, hat: { value: new THREE.Vector4(0, 9, 0, 0.1) } });
-    this.hair = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: HAIR_VERTEX, fragmentShader: HAIR_FRAGMENT, side: THREE.DoubleSide, uniforms: { ...u, cloth: { value: 0 }, layers: { value: 1 } } })) as unknown as Layers; this.hair.frustumCulled = false; this.hair.userData = { shared: true, hairs: own.instanceCount };
+    Object.assign(u, { net: { value: calm.picture }, touch: { value: this.fur.touch }, furLong: { value: 0.14 }, curlWide: { value: 0 }, curlTurns: { value: 0 }, tufts: { value: 0 }, lift: { value: 0.66 }, comb: { value: 0.78 }, furWide: { value: 0 }, scarfOn: { value: 0 }, woolly: { value: 0 }, hat: { value: new THREE.Vector4(0, 9, 0, 0.1) } });
+    u.woolly.value = furry ? 0 : 1;
+    this.hair = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: HAIR_VERTEX, fragmentShader: HAIR_FRAGMENT, side: THREE.DoubleSide, uniforms: { ...u, cloth: { value: 0 }, layers: { value: 1 } } })) as unknown as Layers; this.hair.frustumCulled = false; this.hair.visible = furry; this.hair.userData = { shared: true, hairs: own.instanceCount };
     this.wear('plush'); this.tip.add(...this.cloths, this.hair); this.group.add(this.tip);
   }
   private layers(shape: THREE.BufferGeometry, count: number, vertexShader: string, fragmentShader: string, cloth?: number): Layers {
@@ -83,7 +85,7 @@ export class Being {
   set net(net: Net) { this.uniforms.net.value = net.picture; }
   /** Real hairs on a hat, a star or a cloud. */
   private grow(name: Thing, on: Layers): void {
-    const all = this.detail === 'map' ? null : strandsOf(name); if (!all) return; const from = coat(DETAIL[this.detail].hairs, this.detail === 'close' ? 5 : 4); const g = new THREE.InstancedBufferGeometry(); g.index = from.index; g.setAttribute('position', from.getAttribute('position'));
+    const all = this.detail === 'map' || !this.furry ? null : strandsOf(name); if (!all) return; const from = coat(DETAIL[this.detail].hairs, this.detail === 'close' ? 5 : 4); const g = new THREE.InstancedBufferGeometry(); g.index = from.index; g.setAttribute('position', from.getAttribute('position'));
     g.setAttribute('root', new THREE.InstancedBufferAttribute(all.roots, 4)); g.setAttribute('way', new THREE.InstancedBufferAttribute(all.ways, 3)); g.setAttribute('tint', new THREE.InstancedBufferAttribute(all.tints, 4));
     const pile = pileOf(name)!; const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: PILE_VERTEX, fragmentShader: PILE_FRAGMENT, side: THREE.DoubleSide, uniforms: { ...this.uniforms, cotton: { value: pile.cotton ?? 0 }, pileLong: { value: pile.long }, pileWide: { value: 0.01 } } })); mesh.frustumCulled = false; mesh.userData = { shared: true };
     on.material.uniforms.under.value = 1; on.add(mesh); this.piles.set(mesh as unknown as Layers, all);

@@ -59,14 +59,14 @@ const SCARF = '(d.y + .5 + (.42 * d.x + .16) * kCrescent)';
 /** `cloth`: 0 the body itself, 1 its blanket, 2 its scarf. The last two lie on the body, whatever shape it has. */
 /** Places on a crescent's face, which is laid on flat (bodies.ts, BOW_FACE). */
 const FLAT_FACE = 'varying vec2 vF;';
-export const BODY_VERTEX = `varying vec3 vM; uniform float exposing, turnNo; ${BODY_GLSL} ${PASS} ${FLAT_FACE} uniform float cloth;
+export const BODY_VERTEX = `varying vec3 vM; uniform float exposing, turnNo, woolly; ${BODY_GLSL} ${PASS} ${FLAT_FACE} uniform float cloth;
 void main() {
   vec3 d = normalize(position), a = normalize(cross(d, abs(d.y) < .9 ? vec3(0., 1., 0.) : vec3(1., 0., 0.))), b = cross(d, a);
   vec3 p = body(d); vRay = ray; vF = (p.xy - vec2(${BOW_FACE.x.toFixed(3)}, ${BOW_FACE.y.toFixed(3)})) / ${BOW_FACE.size.toFixed(3)};
   vec3 pa = body(normalize(d + a * .014)), pb = body(normalize(d + b * .014));
   vec3 n = normalize(cross(pa - p, pb - p)); if (dot(n, d) < 0.) n = -n;
   vS = exposing > .5 && gl_InstanceID > 0 ? (float(gl_InstanceID) - fract(turnNo * .618034)) / max(layers - 1., 1.) : float(gl_InstanceID) / max(layers - 1., 1.);
-  float hair = mix(.045, .06, kCloud), th = atan(d.x, d.z);
+  float hair = mix(mix(.045, .06, kCloud), mix(.1, .13, kCloud), woolly), th = atan(d.x, d.z);
   if (cloth > 1.5) { float q = ${SCARF} / .15; p += n * (.04 + .1 * sqrt(max(0., 1. - q * q)) + .012 * sin(th * 30.)); hair = .035; }
   else if (cloth > .5) { p += n * (.075 + .022 * (sin(th * 9. + d.y * 3.) * .5 + sin(th * 17. - d.y * 5.) * .3) * smoothstep(.6, -.6, d.y)); hair = .03; }
   p += normalize(n + vec3(0., -.22, 0.) * vS) * vS * hair;

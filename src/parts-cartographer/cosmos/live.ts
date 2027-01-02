@@ -18,7 +18,7 @@ const THINGS = [...HEADS.slice(1), ...EXTRAS] as Thing[];
 type Bends = 'lift' | 'comb' | 'hand' | 'size' | 'glow' | 'open' | 'roll' | 'turn' | 'nod' | 'blink' | 'orbit' | 'gx' | 'gy' | 'dye' | 'ward';
 
 export class LiveWorld {
-  private being = new Being(isWeak() ? 'card' : 'close');
+  private being = isWeak() ? new Being('card', false) : new Being('close');
   /** Without a graphics chip: a lighter body, only for the time it moves. */
   private quick: Being | null = null;
   private net = new Net();
@@ -43,7 +43,7 @@ export class LiveWorld {
     const bends: Record<Bends, [number, number, number]> = { size: [look.size, 160, 13], glow: [look.glow, 110, 12], open: [look.open, 90, 14], roll: [tiltOf(world), 90, 9], turn: [-0.1, 60, 11], nod: [0, 80, 13], blink: [0, 1400, 75], orbit: [0.7, 14, 6], gx: [0, 160, 24], gy: [0, 160, 24], dye: [1, 60, 16], ward: [0, 120, 13], lift: [look.style!.lift, 320, 11], comb: [look.style!.comb, 200, 14], hand: [0, 90, 15] };
     this.being.net = this.net;
     for (const [name, [x, k, d]] of Object.entries(bends)) this.springs.set(name, new Spring(x, k, d));
-    if (isWeak()) { this.best = 0.4; this.quick = new Being('map'); this.quick.net = this.net; }
+    if (isWeak()) { this.best = 0.4; this.quick = new Being('map', false); this.quick.net = this.net; }
     this.draw();
   }
   private eachTarget(look: Look, run: (name: string, value: number, k: number, d: number) => void): void {
@@ -60,7 +60,7 @@ export class LiveWorld {
   /** Turns to where the hand is: -1 to 1 each way. */
   face(x: number, y = 0): void { this.spring('turn').to = -0.1 + x * 0.42; this.spring('nod').to = -y * 0.12; this.spring('gx').to = clamp(x, -1, 1) * 0.7; this.spring('gy').to = clamp(y, -1, 1) * 0.5; this.wake(); }
   /** The little one it looks after, going round it like a moon. */
-  keep(world: World | null): void { if (world) this.ward = world; this.spring('ward').to = world ? 1 : 0; if (world && !this.small) this.small = new Being('card'); this.aim(); }
+  keep(world: World | null): void { if (world) this.ward = world; this.spring('ward').to = world ? 1 : 0; if (world && !this.small) this.small = new Being('card', !isWeak()); this.aim(); }
   /** Its fur is left behind when it is moved, and swings back. */
   push(x: number, y: number): void { this.net.push(x, y); this.wake(); }
   /** A hand in its fur, at this place of the page, or nowhere. */
@@ -98,10 +98,11 @@ export class LiveWorld {
   private sitting = 0;
   /** At rest the picture is exposed again and again, each time from a hair's breadth elsewhere, until it is as soft as a photograph. Any movement ends the sitting. */
   private settle(beings: Being[]): void {
-    const mine = ++this.sitting; const whole = 64; let turn = 0;
+    const mine = ++this.sitting; let whole = 64; let turn = 0; const from = performance.now();
     const next = () => {
       if (mine !== this.sitting || this.moving || this.gone || !this.canvas.isConnected) return;
       try { for (let i = 0; i < 2; i += 1) { turn += 1; paint(this.canvas, beings, LIVE_FRAME, turn, turn >= 8 && i === 1); } } catch { return; }
+      if (turn === 8 && (performance.now() - from) / turn > 60) whole = 16; // a slow device is done sooner
       if (turn < whole) requestAnimationFrame(next); else this.canvas.dataset.settled = 'true';
     };
     requestAnimationFrame(next);
@@ -110,7 +111,7 @@ export class LiveWorld {
     this.sitting += 1; delete this.canvas.dataset.settled;
     // A slow device gets less wool while it moves, and all of it again as soon as it rests.
     const at = performance.now(); if (this.moving && this.last) { this.slow = at - this.last > 30 ? this.slow + 1 : Math.max(0, this.slow - 0.5); if (this.slow > 5) { this.best = Math.max(0.3, this.best - 0.25); this.slow = 0; } } this.last = at;
-    const quality = this.moving ? this.best : isWeak() ? 0.1 : 1; const ratio = Math.min(2, window.devicePixelRatio || 1) * (quality < 1 ? 0.5 + quality / 2 : 1);
+    const quality = this.moving ? this.best : 1; const ratio = Math.min(2, window.devicePixelRatio || 1) * (quality < 1 ? 0.5 + quality / 2 : 1);
     const w = Math.round(this.canvas.clientWidth * ratio); const h = Math.round(this.canvas.clientHeight * ratio); if (!w || !h) return;
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
     const x = (name: string) => this.springs.get(name)!.x; const shares = <K extends string>(list: readonly K[], kind: string, whole: boolean) => { const raw = list.map((k) => Math.max(0, x(`${kind}:${k}`))); const sum = whole ? raw.reduce((a, b) => a + b, 0) || 1 : 1; return Object.fromEntries(list.map((k, i) => [k, raw[i] / sum])) as Record<K, number>; };
@@ -124,7 +125,7 @@ export class LiveWorld {
       const o = x('orbit'); const look = lookOf(this.ward, 0.5, this.warm ? 'happy' : 'idle'); look.size *= 0.5 * near;
       this.small.set(look, { turn: 0.25, blink: x('blink') }, quality); this.small.group.position.set(-Math.cos(o) * 1.34, 1.02 * size + 0.1 + Math.sin(o) * 0.14, Math.sin(o) * 0.9); beings.push(this.small);
     }
-    const still = !this.moving; const whole = () => { paint(this.canvas, beings, LIVE_FRAME, 0, true, still); this.canvas.dataset.drawn = 'true'; };
+    const still = !this.moving; const whole = () => { paint(this.canvas, beings, LIVE_FRAME); this.canvas.dataset.drawn = 'true'; };
     try { try { whole(); } catch { whole(); } } catch { this.flat(w, h); return; } // a lost surface is asked for again, once
     if (still) { if (isWeak()) this.canvas.dataset.settled = 'true'; else this.settle(beings); }
   }

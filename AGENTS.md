@@ -131,7 +131,9 @@ Every part is a small plush world: a planet, moon, crescent, star, sun, comet, n
 
 - `who.ts` says who each part is. Every part an assessment can name has its own design, and its own line in `alive/voices.ts`; a new part needs both (`who.spec.ts` checks it). A look the person chose is stored as `traits.world` and always wins.
 - Looks say only what is true: light is energy (even when unknown), a blanket of night sky means hiding, and the small one going round a protector is the one it protects on the person's map. The rest is drawing, and `ui/why-looks.jsx` says so.
-- One formula draws bodies (`bodies.ts`), wool and faces (`wool.ts`) and trinkets (`sewing.ts`) on cards, on a part's page, in the editor and on the 3D map. `studio.ts` owns the only drawing surface outside the map.
+- One formula draws bodies (`bodies.ts`), fur, eyes and faces (`wool.ts`) and trinkets (`sewing.ts`), with real separate hairs (`coat.ts`: four coats, the springs they follow, and how a feeling shows in them). `studio.ts` owns the only drawing surface outside the map: a moving character is drawn in one go, and one at rest is exposed up to 64 times, with the lamp and the sky in turn, until it looks like a photograph. The map shows each character as its card's picture, always facing the person.
+- Eyes are toy eyes: large, dark, glossy, with little white, never human. Red wool gets brown eyes. Glasses throw no shadow, because it would fall on them.
+- A device without a graphics chip (`isWeak`, and every CI runner) gets fewer, thicker hairs and one exposure.
 
 `felt-atelier/` is the earlier generator, kept as a stand-alone tool. The app does not use it.
 

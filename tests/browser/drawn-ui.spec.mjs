@@ -250,7 +250,7 @@ test.describe('with motion allowed', () => {
 
   /** The picture on the stage as a few numbers, so that two looks can be told apart. */
   const portrait = (page) => page.locator('.alive-view').evaluate(async (canvas) => {
-    await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }); // the last drawing, in full wool, comes a frame after it has come to rest
+    while (canvas.dataset.settled !== 'true') await new Promise(requestAnimationFrame); // at rest it is drawn finer and finer, and then it is done
     const small = document.createElement('canvas'); small.width = 24; small.height = 20; const g = small.getContext('2d'); g.drawImage(canvas, 0, 0, 24, 20); return [...g.getImageData(0, 0, 24, 20).data]; });
   const apart = (a, b) => a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0) / a.length;
 
@@ -338,8 +338,6 @@ test.describe('with motion allowed', () => {
 });
 
 test('on the 3D map everybody is there, and a tap opens the one that was touched', async ({ page }) => {
-  // Here the map draws as on a device with a graphics chip: every character in its own wool. Other tests see the lighter map.
-  await page.addInitScript(() => { const real = WebGL2RenderingContext.prototype.getParameter; WebGL2RenderingContext.prototype.getParameter = function getParameter(name) { return name === 37446 ? 'A graphics chip' : real.call(this, name); }; });
   await open(page);
   await page.goto('/?go=universe');
   const map = page.locator('canvas[data-characters]');

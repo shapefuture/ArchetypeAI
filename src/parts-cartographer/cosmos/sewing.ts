@@ -63,7 +63,7 @@ const both = (make: (side: number) => THREE.BufferGeometry) => [make(-1), make(1
 
 const GOLD = '#FFC94D'; const CREAM = '#FFF3D9'; const WIRE = '#2A2540'; const STEM = '#6C63B8'; const TINT = '#26224A'; const CLOUD = '#FFFFFF'; const FOG = '#ECE7FF';
 const THINGS: Record<Thing, () => THREE.BufferGeometry[]> = {
-  crescent: () => [tube((t) => { const a = mix(-1.43, 1.43, t); return [Math.sin(a) * 0.3, 0.34 - Math.cos(a) * 0.3, 0]; }, (t) => 0.125 * Math.sin(Math.PI * Math.min(0.996, Math.max(0.004, t))) ** 0.75, GOLD)],
+  crescent: () => [tube((t) => { const a = mix(-1.43, 1.43, t); return [Math.sin(a) * 0.33, 0.36 - Math.cos(a) * 0.33, 0]; }, (t) => 0.115 * Math.sin(Math.PI * Math.min(0.996, Math.max(0.004, t))) ** 1.25, GOLD)],
   sprout: () => [tube((t) => [Math.sin(t * 2.6) * 0.07, t * 0.36, 0], () => 0.02, STEM, 0, 20, 10), pom(0.15, '#FF9E6B', [0.05, 0.48, 0]), tube((t) => { const x = Math.cos(t * TAU) * 0.27; const z = Math.sin(t * TAU) * 0.27; return [0.05 + x * 0.95, 0.48 + x * 0.3 - z * 0.25, z]; }, () => 0.03, CREAM, 0.5, 56, 10)],
   starlet: () => [tube((t) => [-Math.sin(t * 2.4) * 0.06, t * 0.34, 0], () => 0.02, STEM, 0, 20, 10), puffStar(0.24, GOLD, [-0.04, 0.5, 0], 0.2)],
   nightcap: () => [tube((t) => [0.62 * t ** 1.7, 0.02 + 0.62 * Math.sin(t * 2.25), 0.02], (t) => mix(0.47, 0.05, t ** 0.8), '#6F78E6', 0.6, 40, 24), hoop(0.46, 0.095, CREAM, 1, 1, 52), puffStar(0.17, GOLD, [0.66, 0.46, 0.05], 0.3)],
@@ -83,3 +83,32 @@ const THINGS: Record<Thing, () => THREE.BufferGeometry[]> = {
 };
 const made = new Map<Thing, THREE.BufferGeometry>();
 export function thing(name: Thing): THREE.BufferGeometry { let g = made.get(name); if (!g) made.set(name, g = join(THINGS[name]())); return g; }
+
+/** What each thing is made of: how long its hairs are, how many grow on one square unit, and whether it is cotton, which is a tangle. */
+const PILE: Partial<Record<Thing, { long: number; dense: number; cotton?: number }>> = {
+  crescent: { long: 0.06, dense: 12000 }, sprout: { long: 0.05, dense: 12000 }, starlet: { long: 0.07, dense: 9000 }, nightcap: { long: 0.07, dense: 7000 }, crown: { long: 0.045, dense: 11000 }, flower: { long: 0.05, dense: 11000 },
+  raincloud: { long: 0.065, dense: 15000, cotton: 1 }, ring: { long: 0.07, dense: 4600 }, moonlet: { long: 0.05, dense: 11000 }, bow: { long: 0.035, dense: 12000 }, headphones: { long: 0.06, dense: 6500 }, pillow: { long: 0.1, dense: 7500, cotton: 1 },
+};
+export const pileOf = (name: Thing) => PILE[name];
+const grown = new Map<Thing, { roots: Float32Array; ways: Float32Array; tints: Float32Array; count: number; dense: number } | null>();
+/** Where the hairs of a thing grow: evenly over its surface, mixed, so that fewer of them are still everywhere. */
+export function strandsOf(name: Thing) {
+  let all = grown.get(name); if (all !== undefined) return all; const pile = PILE[name]; if (!pile) { grown.set(name, null); return null; }
+  const g = thing(name); const p = g.attributes.position; const n = g.attributes.normal; const t = g.attributes.tint; const index = g.index!; const sums: number[] = []; const faces: number[] = []; let area = 0;
+  const a = new THREE.Vector3(); const b = new THREE.Vector3(); const c = new THREE.Vector3();
+  for (let i = 0; i < index.count; i += 3) {
+    const [x, y, z] = [index.getX(i), index.getX(i + 1), index.getX(i + 2)]; if (t.getW(x) < 0.3 || t.getW(x) > 1.5) continue;
+    if (name === 'pillow' && (n.getZ(x) < -0.35 || n.getY(x) < -0.75)) continue;
+    a.fromBufferAttribute(p, x); b.fromBufferAttribute(p, y).sub(a); c.fromBufferAttribute(p, z).sub(a); area += b.cross(c).length() / 2; sums.push(area); faces.push(i);
+  }
+  const count = Math.round(area * pile.dense); let seed = 11; const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const roots = new Float32Array(count * 4); const ways = new Float32Array(count * 3); const tints = new Float32Array(count * 4);
+  for (let k = 0; k < count; k += 1) {
+    const want = random() * area; let lo = 0; let hi = sums.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (sums[m] < want) lo = m + 1; else hi = m; }
+    const r = Math.sqrt(random()); const s = random(); const w = [1 - r, r * (1 - s), r * s]; const v = [0, 1, 2].map((q) => index.getX(faces[lo] + q));
+    for (let q = 0; q < 3; q += 1) { roots[k * 4 + q] = v.reduce((sum, i, m) => sum + p.getComponent(i, q) * w[m], 0); ways[k * 3 + q] = v.reduce((sum, i, m) => sum + n.getComponent(i, q) * w[m], 0); }
+    roots[k * 4 + 3] = random(); for (let q = 0; q < 4; q += 1) tints[k * 4 + q] = t.getComponent(v[0], q);
+    if (name === 'crescent') tints[k * 4 + 3] = mix(1, 0.3, smooth(0.13, 0.27, Math.abs(roots[k * 4]))); // short at its tips, or they would be as fat as its middle
+  }
+  all = { roots, ways, tints, count, dense: pile.dense }; grown.set(name, all); return all;
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EYES, FACES, HEADS as OLD_HEADS, MOUTHS, SHAPES, randomTraits, type Family, type Traits } from '../pal/traits';
-import { BADGES, DYES, EXTRAS, EYEWEAR, HEADS, KINDS, MOODS, PATTERNS, fromFelt, isWorld, randomWorld, usualPattern, wear, type World } from './world';
+import { COATS } from './coat';
+import { BADGES, COAT_NAMES, DYES, EXTRAS, EYEWEAR, HEADS, KINDS, MOODS, PATTERNS, fromFelt, isWorld, randomWorld, usualPattern, wear, type World } from './world';
 
 const world: World = { kind: 'moon', dye: 0, pattern: 'craters', badge: 'star', mood: 'grumpy', head: 'crescent', extras: ['monocle'], big: 0.8, open: 1 };
 /** The same numbers every time. */
@@ -10,6 +11,10 @@ describe('a look', () => {
   it('is accepted only when all of it can be drawn', () => {
     expect(isWorld(world)).toBe(true);
     for (const broken of [null, 'moon', { ...world, kind: 'hand' }, { ...world, dye: DYES.length }, { ...world, dye: 1.5 }, { ...world, mood: 'constructor' }, { ...world, big: 2 }, { ...world, open: NaN }, { ...world, extras: ['glasses', 'legs'] }, { ...world, extras: 'bow' }]) expect(isWorld(broken), JSON.stringify(broken)).toBe(false);
+  });
+  it('may say which fur it has, and is as good without a word about it', () => {
+    for (const coat of COAT_NAMES) { expect(isWorld({ ...world, coat })).toBe(true); expect(COATS[coat].long).toBeGreaterThan(0); }
+    expect(isWorld({ ...world, coat: 'hedgehog' })).toBe(false);
   });
   it('has one hat and one thing on its eyes, and a second tap takes a thing off', () => {
     expect(wear(world, 'nightcap').head).toBe('nightcap');

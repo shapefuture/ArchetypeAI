@@ -669,6 +669,8 @@ export const STRINGS = {
   stMood: s('Character', 'Характер'),
   stWear: s('Things', 'Вещи'),
   stNow: s('Right now', 'Сейчас'),
+  stCoat: s('Fur', 'Шёрстка'),
+  coat_plush: s('Plush', 'Плюш'), coat_fluffy: s('Fluffy', 'Пушистая'), coat_mohair: s('Mohair', 'Мохер'), coat_velvet: s('Velvet', 'Бархат'),
   stPattern: s('Pattern', 'Узор'),
   stBadge: s('Sewn-on patch', 'Нашивка'),
   stBlanket: s('Blanket of night sky', 'Одеяло из ночного неба'),

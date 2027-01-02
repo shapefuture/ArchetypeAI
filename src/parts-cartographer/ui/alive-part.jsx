@@ -20,7 +20,7 @@ function understudy() {
   return {
     take(actor) { now.actor = actor; if (actor) { actor.show(now.pose); if (now.held) actor.hold(true); } },
     show(pose) { now.pose = pose; now.actor?.show(pose); }, hold(on) { now.held = on; now.actor?.hold(on); },
-    face(x, y) { now.actor?.face(x, y); }, swing() { now.actor?.swing(); },
+    face(x, y) { now.actor?.face(x, y); }, swing() { now.actor?.swing(); }, touch(x, y) { now.actor?.touch(x, y); }, push(x, y) { now.actor?.push(x, y); },
   };
 }
 

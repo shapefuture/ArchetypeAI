@@ -1,6 +1,6 @@
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { useApp } from '../app.jsx';
-import { BADGES, DYES, EXTRAS, HEADS, KINDS, MOODS, PATTERNS, usualPattern, wear } from '../cosmos/world.ts';
+import { BADGES, COAT_NAMES, DYES, EXTRAS, HEADS, KINDS, MOODS, PATTERNS, usualPattern, wear } from '../cosmos/world.ts';
 import { Character } from '../pal/Character.tsx';
 import { AlivePart } from '../ui/alive-part.jsx';
 
@@ -68,6 +68,7 @@ export function WorldChoices({ part, world, onChange, tab }) {
       <div className="row wrap" style={{ gap: 10 }} role="group" aria-label={t('stColour')}>
         {DYES.map(([wool], dye) => <button key={wool} type="button" className={`swatch ${world.dye === dye ? 'on' : ''}`} style={{ background: wool }} title={t(`dye_${dye}`)} aria-label={t(`dye_${dye}`)} aria-pressed={world.dye === dye} onClick={() => onChange({ ...world, dye })} />)}
       </div>
+      <Choice title={t('stCoat')} options={COAT_NAMES} value={world.coat ?? 'plush'} name={(coat) => t(`coat_${coat}`)} onPick={(coat) => onChange({ ...world, coat })} />
       <Choice title={t('stPattern')} options={PATTERNS} value={world.pattern} name={(pattern) => t(`pattern_${pattern}`)} onPick={(pattern) => onChange({ ...world, pattern })} />
       <Choice title={t('stBadge')} options={BADGES} value={world.badge} name={(badge) => t(`badge_${badge}`)} onPick={(badge) => onChange({ ...world, badge })} />
     </div>

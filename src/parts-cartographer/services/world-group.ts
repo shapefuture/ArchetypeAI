@@ -1,14 +1,13 @@
 /** A part's character as a node of the 3D map. */
 import * as THREE from 'three';
-import { Being } from '../cosmos/being';
 import { footOf } from '../cosmos/bodies';
-import { CARD, isWeak, lookOf, pictureOf, tiltOf, WHOLE } from '../cosmos/studio';
+import { CARD, lookOf, pictureOf, WHOLE } from '../cosmos/studio';
 import { glowOf, worldOf } from '../cosmos/who';
 import type { Part } from '../pal/traits';
 
 export interface MapBeing {
   group: THREE.Object3D;
-  /** What a finger has to hit. The wool itself is made on the graphics card, where a ray cannot find it. */
+  /** What a finger has to hit. Round, and a little larger than the character, so that it is easy to touch. */
   target: THREE.Mesh;
   /** How clearly it is seen in the space around it: 1 near, 0 gone. */
   distance(space: THREE.ColorRepresentation, clear: number): void;
@@ -21,7 +20,7 @@ interface Body { object: THREE.Object3D; distance: MapBeing['distance']; dispose
 
 /**
  * Its card's picture, standing in space. On the map a character always faces the person, so this looks the same as the
- * character itself, and a device without a graphics chip can draw twenty of them.
+ * character itself with all its fur, and any device can draw twenty of them.
  */
 async function standing(part: Part): Promise<Body> {
   const map = await new THREE.TextureLoader().loadAsync(await pictureOf(worldOf(part), glowOf(part)));
@@ -35,14 +34,8 @@ async function standing(part: Part): Promise<Body> {
   const object = new THREE.Mesh(sheet, paint); object.userData = { shared: true }; object.renderOrder = -1; // before the lines and the names, like everything solid
   return { object, distance: (space, clear) => { paint.uniforms.haze.value.set(space).convertLinearToSRGB(); paint.uniforms.fade.value = clear; }, dispose: () => { sheet.dispose(); paint.dispose(); map.dispose(); } };
 }
-function woolly(part: Part): Body {
-  const world = worldOf(part); const being = new Being('map');
-  being.set(lookOf(world, glowOf(part)), { turn: -0.12, nod: 0.06, roll: tiltOf(world) });
-  return { object: being.group, distance: (space, clear) => being.distance(space, clear), dispose: () => being.dispose() };
-}
-
 export async function worldGroup(part: Part): Promise<MapBeing> {
-  const look = lookOf(worldOf(part), 1); const body = isWeak() ? await standing(part) : woolly(part);
+  const look = lookOf(worldOf(part), 1); const body = await standing(part);
   body.object.position.y = -footOf(look.kinds) * look.size; // its middle, and not its foot, is on its place
   const ball = new THREE.SphereGeometry(1, 12, 8); const nothing = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   const target = new THREE.Mesh(ball, nothing); target.scale.setScalar(Math.max(1, look.size * 1.2)); // the small ones are as easy to touch as the big ones

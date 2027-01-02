@@ -23,6 +23,9 @@ export const DYES: readonly (readonly [wool: string, shade: string])[] = [
   ['#FF9C4E', '#DD6237'], ['#F56A5E', '#BE3A55'], ['#FA95BE', '#CF5E9E'], ['#BE9BF5', '#8862CC'], ['#F3E8D6', '#BDA9C6'], ['#FFC3A1', '#DB8A78'],
 ];
 
+/** Which wool it has. Without a choice it is plush. */
+export const COAT_NAMES = ['plush', 'fluffy', 'mohair', 'velvet'] as const;
+export type Coat = (typeof COAT_NAMES)[number];
 export interface World {
   kind: WorldKind;
   /** Index in DYES. */
@@ -32,6 +35,7 @@ export interface World {
   mood: Mood;
   head: Head;
   extras: Extra[];
+  coat?: Coat;
   /** 0 a little one, 1 the biggest. */
   big: number;
   /** 0 under its blanket up to the eyes, 1 no blanket at all. */
@@ -46,7 +50,7 @@ const share = (value: unknown): value is number => typeof value === 'number' && 
 export function isWorld(value: unknown): value is World {
   if (!value || typeof value !== 'object') return false;
   const w = value as Record<string, unknown>;
-  return one(KINDS, w.kind) && one(PATTERNS, w.pattern) && one(BADGES, w.badge) && one(MOODS, w.mood) && one(HEADS, w.head) && share(w.big) && share(w.open)
+  return one(KINDS, w.kind) && one(PATTERNS, w.pattern) && one(BADGES, w.badge) && one(MOODS, w.mood) && one(HEADS, w.head) && share(w.big) && share(w.open) && (w.coat === undefined || one(COAT_NAMES, w.coat))
     && Number.isInteger(w.dye) && (w.dye as number) >= 0 && (w.dye as number) < DYES.length && Array.isArray(w.extras) && w.extras.length <= EXTRAS.length && w.extras.every((extra) => one(EXTRAS, extra));
 }
 /** What a world is usually patterned with, so that a moon looks like a moon. */

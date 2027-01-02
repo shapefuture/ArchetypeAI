@@ -12,7 +12,7 @@ import { C } from './pack';
 import { motif, sfx } from './sound';
 
 /** The character itself (cosmos/live.ts): the puppet tells it what to show, and moves it about. */
-export interface Actor { show(pose: Pose): void; hold(on: boolean): void; face(x: number, y?: number): void; swing(): void }
+export interface Actor { show(pose: Pose): void; hold(on: boolean): void; face(x: number, y?: number): void; swing(): void; /** A hand in its fur, or none. */ touch(x?: number, y?: number): void; /** Its fur is left behind. */ push(x: number, y: number): void }
 export interface PuppetParts { actor: Actor; root: HTMLElement; rig: HTMLElement; card: HTMLButtonElement; ground: HTMLElement; back: HTMLCanvasElement; guest: HTMLElement | null }
 const HOLD = 480;
 const AGAIN = 6; // seconds in which another tap continues the last
@@ -60,7 +60,7 @@ export class Puppet {
     };
     on(root, 'pointerenter', (event: PointerEvent) => this.near(event));
     on(root, 'pointermove', (event: PointerEvent) => this.over(event), { passive: true });
-    on(root, 'pointerleave', () => { this.lean.to = 0; this.el.actor.face(0); this.strokeAt = null; this.strokeWay = 0; this.wake(); });
+    on(root, 'pointerleave', () => { this.lean.to = 0; this.el.actor.face(0); this.el.actor.touch(); this.strokeAt = null; this.strokeWay = 0; this.wake(); });
     on(card, 'pointerdown', (event: PointerEvent) => this.down(event));
     on(card, 'pointermove', (event: PointerEvent) => this.drag(event));
     on(card, 'pointerup', () => this.release(true));
@@ -103,7 +103,7 @@ export class Puppet {
     for (const [ms, beat] of steps) { if (ms <= 0) beat(); else later(ms, () => { if (mine === this.act && !this.gone) beat(); }); }
   }
   private settle(): void { this.show(this.rest); this.el.root.dataset.act = 'rest'; }
-  private jump(speed: number): void { if (motionNow() !== 'still') { this.rise = Math.max(this.rise, speed); this.wake(); } }
+  private jump(speed: number): void { if (motionNow() !== 'still') { this.rise = Math.max(this.rise, speed); this.el.actor.push(0, -speed / 160); this.wake(); } }
   private kick(change: () => void): void { if (motionNow() === 'still') return; change(); this.wake(); }
 
   get busy(): boolean { return this.hugging || this.pulling || this.stroking || this.el.root.dataset.act !== 'rest' || clockNow() - this.tapped < 2.5; }
@@ -118,7 +118,7 @@ export class Puppet {
     if (event.pointerType === 'touch' || motionNow() === 'still') return;
     const box = this.el.rig.getBoundingClientRect();
     const side = clamp((event.clientX - box.left - box.width / 2) / (box.width / 2), -1.5, 1.5);
-    this.lean.to = side * 2;
+    this.lean.to = side * 2; this.el.actor.touch(event.clientX, event.clientY);
     if (!this.pulling) this.el.actor.face(side / 1.5, clamp((box.top + box.height * 0.5 - event.clientY) / box.height, -1, 1));
     this.wake();
     if (event.buttons || this.hugging) { this.strokeAt = null; return; }
@@ -390,7 +390,7 @@ export class Puppet {
     this.height = 0; this.rise = 0;
     if (speed < 120) return;
     const force = Math.min(1, speed / 700); const l = this.at(-0.55, 0.96); const r = this.at(0.55, 0.96); const u = l.w / 190;
-    this.squash.x = 1 - 0.2 * force; this.squash.v = -1.5 * force;
+    this.el.actor.push(0, 5 * force); this.squash.x = 1 - 0.2 * force; this.squash.v = -1.5 * force;
     mark.clouds(l.x, l.y, { dir: -1, size: 12 * u * force, far: 26 * u }); mark.clouds(r.x, r.y, { dir: 1, size: 12 * u * force, far: 26 * u });
     this.el.root.dataset.landed = String(Number(this.el.root.dataset.landed ?? 0) + 1);
   }

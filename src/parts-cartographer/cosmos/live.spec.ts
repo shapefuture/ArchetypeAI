@@ -48,7 +48,15 @@ describe('a character that is here now', () => {
   it('draws once a frame, however often the clock steps', async () => {
     make('inner_critic'); await frame(); vi.mocked(paint).mockClear();
     live.show('bright'); run(1); await frame();
-    expect(paint).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(paint).mock.calls.filter((call) => !call[3])).toHaveLength(1);
+  });
+  it('is exposed again and again once it rests, and any movement ends that', async () => {
+    const turns = () => vi.mocked(paint).mock.calls.filter((call) => call[3]).length;
+    make('inner_critic'); for (let i = 0; i < 40; i += 1) await frame();
+    expect(turns()).toBe(64); expect(canvas.dataset.settled).toBe('true');
+    live.show('happy'); expect(canvas.dataset.settled, 'the old picture stays until the first new one').toBe('true');
+    run(0.05); await frame(); expect(canvas.dataset.settled).toBeUndefined();
+    vi.mocked(paint).mockClear(); await frame(); await frame(); expect(turns(), 'not while it moves').toBe(0);
   });
   it('stops when it has left the page', async () => { make('rebel'); live.show('bright'); canvas.remove(); run(0.1); expect(atRest()).toBe(true); });
 });

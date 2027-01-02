@@ -7,7 +7,7 @@ import { Puppet } from './puppet';
 const run = (seconds: number) => { for (let i = 0; i < seconds * 60; i += 1) advance(1 / 60); };
 let puppet: Puppet;
 const tell = vi.fn();
-const actor = { show: vi.fn(), hold: vi.fn(), face: vi.fn(), swing: vi.fn() };
+const actor = { show: vi.fn(), hold: vi.fn(), face: vi.fn(), swing: vi.fn(), touch: vi.fn(), push: vi.fn() };
 const part = <T extends HTMLElement>(name: string) => document.querySelector<T>(`.${name}`)!;
 const make = (kind: Kind, motion = 'gentle') => {
   document.body.innerHTML = `<div class="phone" data-motion="${motion}"><div class="root" data-act="rest"><canvas class="back"></canvas><div class="rig"><i class="ground"></i><button class="card"></button></div></div></div>`;
